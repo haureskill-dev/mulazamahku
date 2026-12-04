@@ -102,25 +102,42 @@ export default function FlyerScreen() {
   };
 
   const pickImage = async () => {
-    if (Platform.OS !== "web")
+    if (Platform.OS !== "web") {
       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-
-    const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
-    if (status !== "granted") {
-      Alert.alert("Izin ditolak", "Maaf, kami membutuhkan izin untuk mengakses galeri Anda.");
-      return;
+      const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
+      if (status !== "granted") {
+        Alert.alert("Izin ditolak", "Maaf, kami membutuhkan izin untuk mengakses galeri Anda.");
+        return;
+      }
     }
 
-    let result = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ['images'],
-      allowsEditing: false,
-      quality: 0.8,
-    });
+    try {
+      const result = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ["images"],
+        allowsEditing: false,
+        quality: 0.8,
+        base64: Platform.OS === "web",
+      });
 
-    if (result.canceled) return;
+      if (result.canceled || !result.assets?.length) return;
 
-    setPreviewUri(result.assets[0].uri);
-    setShowUploadForm(true);
+      const asset = result.assets[0];
+      const uri =
+        asset.uri ||
+        (asset.base64 ? `data:${asset.mimeType || "image/jpeg"};base64,${asset.base64}` : null);
+      if (!uri) {
+        if (Platform.OS === "web") window.alert("Gagal membaca gambar yang dipilih.");
+        else Alert.alert("Error", "Gagal membaca gambar yang dipilih.");
+        return;
+      }
+
+      setPreviewUri(uri);
+      setShowUploadForm(true);
+    } catch (e: any) {
+      const msg = e?.message || "Gagal membuka pemilih gambar.";
+      if (Platform.OS === "web") window.alert(msg);
+      else Alert.alert("Error", msg);
+    }
   };
 
   const handleEditFlyer = (flyer: Flyer) => {
@@ -135,7 +152,8 @@ export default function FlyerScreen() {
 
   const confirmUpload = async () => {
     if (!selectedKajian || (!previewUri && !editingFlyerId)) {
-      Alert.alert("Data belum lengkap", "Pilih kajian terlebih dahulu.");
+      if (Platform.OS === "web") window.alert("Pilih kajian terlebih dahulu.");
+      else Alert.alert("Data belum lengkap", "Pilih kajian terlebih dahulu.");
       return;
     }
 
@@ -155,8 +173,10 @@ export default function FlyerScreen() {
     console.log("[Flyer Upload] Starting...", { editingFlyerId: currentEditingId, selectedKajian, previewUri: previewUri?.substring(0, 80) });
 
     const parseTanggal = (input: string) => {
-      if (!input.trim()) return new Date().toISOString().split("T")[0];
-      const match = input.trim().match(/^(\d{1,2})[-\/](\d{1,2})[-\/](\d{2,4})$/);
+      const trimmed = input.trim();
+      if (!trimmed) return new Date().toISOString().split("T")[0];
+      if (/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) return trimmed;
+      const match = trimmed.match(/^(\d{1,2})[-\/.](\d{1,2})[-\/.](\d{2,4})$/);
       if (match) {
         let [_, day, month, year] = match;
         day = day.padStart(2, "0");
@@ -164,7 +184,7 @@ export default function FlyerScreen() {
         if (year.length === 2) year = "20" + year;
         return `${year}-${month}-${day}`;
       }
-      return input.trim();
+      return "";
     };
 
     const finalTanggal = parseTanggal(tanggalBerlaku);

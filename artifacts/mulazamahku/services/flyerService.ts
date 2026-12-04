@@ -11,41 +11,73 @@ const MAX_FILE_SIZE_BYTES = 5 * 1024 * 1024; // 5MB
 const LOG_PREFIX = "[FlyerService]";
 
 /**
- * Helper: konversi image URI ke base64 dengan validasi ukuran.
- * Throws jika file terlalu besar.
+ * Helper: konversi image URI (data:, blob:, file://) ke base64 + contentType dengan validasi ukuran.
  */
-async function imageUriToBase64(imageUri: string): Promise<{ base64: string; sizeBytes: number }> {
+async function imageUriToBase64(
+  imageUri: string
+): Promise<{ base64: string; sizeBytes: number; contentType: string; ext: string }> {
+  // 1. Jika sudah berupa data URI (umum dari ImagePicker di web), parse langsung tanpa fetch()
+  const dataUriMatch = imageUri.match(/^data:(image\/[a-zA-Z0-9.+-]+);base64,(.+)$/);
+  if (dataUriMatch) {
+    const contentType = dataUriMatch[1];
+    const base64 = dataUriMatch[2];
+    const sizeBytes = Math.floor((base64.length * 3) / 4);
+    if (sizeBytes > MAX_FILE_SIZE_BYTES) {
+      throw new Error(
+        `Ukuran gambar terlalu besar (${(sizeBytes / 1024 / 1024).toFixed(1)}MB). Maksimal 5MB.`
+      );
+    }
+    const ext = contentType.includes("png") ? "png" : contentType.includes("webp") ? "webp" : "jpg";
+    return { base64, sizeBytes, contentType, ext };
+  }
+
+  // 2. Untuk blob: (web) atau file:// (Android/iOS)
   const response = await fetch(imageUri);
+  if (!response.ok) {
+    throw new Error("Gagal membaca file gambar dari perangkat.");
+  }
   const blob = await response.blob();
 
   if (blob.size > MAX_FILE_SIZE_BYTES) {
     throw new Error(`Ukuran gambar terlalu besar (${(blob.size / 1024 / 1024).toFixed(1)}MB). Maksimal 5MB.`);
   }
 
+  const contentType = blob.type && blob.type.startsWith("image/") ? blob.type : "image/jpeg";
+  const ext = contentType.includes("png") ? "png" : contentType.includes("webp") ? "webp" : "jpg";
+
   const base64 = await new Promise<string>((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = () => {
       const result = reader.result as string;
-      resolve(result.split(',')[1]);
+      const parts = result.split(",");
+      if (parts.length < 2 || !parts[1]) {
+        reject(new Error("Format gambar tidak dapat dibaca."));
+        return;
+      }
+      resolve(parts[1]);
     };
-    reader.onerror = reject;
+    reader.onerror = () => reject(new Error("Gagal mengonversi gambar."));
     reader.readAsDataURL(blob);
   });
 
-  return { base64, sizeBytes: blob.size };
+  return { base64, sizeBytes: blob.size, contentType, ext };
 }
 
 /**
  * Helper: upload base64 ke Supabase Storage dan return public URL.
  */
-async function uploadToStorage(base64: string): Promise<{ publicUrl: string; filePath: string }> {
-  const fileName = `flyer_${Date.now()}_${Math.random().toString(36).substring(7)}.jpg`;
+async function uploadToStorage(
+  base64: string,
+  contentType = "image/jpeg",
+  ext = "jpg"
+): Promise<{ publicUrl: string; filePath: string }> {
+  const fileName = `flyer_${Date.now()}_${Math.random().toString(36).substring(7)}.${ext}`;
   const filePath = `uploads/${fileName}`;
 
   const { error: uploadError } = await supabase.storage
     .from(BUCKET_NAME)
     .upload(filePath, decode(base64), {
-      contentType: "image/jpeg",
+      contentType,
       upsert: false,
     });
 
@@ -98,10 +130,10 @@ export const FlyerService = {
   ): Promise<{ success: boolean; error?: string; pushResult?: { sent: number; errors: number } }> {
     try {
       // Validasi ukuran file
-      const { base64 } = await imageUriToBase64(imageUri);
+      const { base64, contentType, ext } = await imageUriToBase64(imageUri);
 
       // Upload ke Storage
-      const { publicUrl } = await uploadToStorage(base64);
+      const { publicUrl } = await uploadToStorage(base64, contentType, ext);
 
       // Insert metadata ke database
       const { error: insertError } = await supabase.from(TABLE_NAME).insert({
@@ -191,8 +223,8 @@ export const FlyerService = {
           .single();
 
         // Validasi dan upload gambar baru
-        const { base64 } = await imageUriToBase64(newImageUri);
-        const { publicUrl } = await uploadToStorage(base64);
+        const { base64, contentType, ext } = await imageUriToBase64(newImageUri);
+        const { publicUrl } = await uploadToStorage(base64, contentType, ext);
         updateData.image_url = publicUrl;
 
         // Cleanup gambar lama (best-effort, tidak blocking)
