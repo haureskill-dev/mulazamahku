@@ -881,61 +881,101 @@ export default function BerandaScreen() {
                         return bDate >= today;
                       });
 
-                      // Cek apakah kajian ini sudah dekat (Terdekat / Hari Ini / Besok) untuk stabilo elegan
+                      // Stabilo HANYA jika kajian memiliki info flyer terupdate (tanggal_berlaku >= hari ini & belum lewat)
                       const nowDate = new Date();
-                      const todayDate = new Date(nowDate.getFullYear(), nowDate.getMonth(), nowDate.getDate());
-                      const tomorrowDate = new Date(nowDate.getFullYear(), nowDate.getMonth(), nowDate.getDate() + 1);
-                      const isTodayUpcoming =
-                        !isBatal &&
-                        isKajianOnDate(kajian, todayDate, flyers) &&
-                        !isKajianPassedToday(kajian.waktu);
-                      const isTomorrowUpcoming =
-                        !isBatal && isKajianOnDate(kajian, tomorrowDate, flyers);
-                      const isNearest = !isBatal && highlight?.id === kajian.id;
-                      const isSoon = isNearest || isTodayUpcoming || isTomorrowUpcoming;
-                      const soonTag = isTodayUpcoming
-                        ? "Hari Ini"
-                        : isTomorrowUpcoming
-                        ? "Besok"
-                        : isNearest
-                        ? "Terdekat"
+                      const todayStr =
+                        nowDate.getFullYear() +
+                        "-" +
+                        String(nowDate.getMonth() + 1).padStart(2, "0") +
+                        "-" +
+                        String(nowDate.getDate()).padStart(2, "0");
+                      const tomorrowDate = new Date(
+                        nowDate.getFullYear(),
+                        nowDate.getMonth(),
+                        nowDate.getDate() + 1
+                      );
+                      const tomorrowStr =
+                        tomorrowDate.getFullYear() +
+                        "-" +
+                        String(tomorrowDate.getMonth() + 1).padStart(2, "0") +
+                        "-" +
+                        String(tomorrowDate.getDate()).padStart(2, "0");
+
+                      const activeFlyer = !isBatal
+                        ? flyers.find((f) => {
+                            if (f.kajian_id !== kajian.id || !f.tanggal_berlaku) return false;
+                            if (f.tanggal_berlaku < todayStr) return false;
+                            if (f.tanggal_berlaku === todayStr) {
+                              const effWaktu = f.keterangan || kajian.waktu;
+                              if (isKajianPassedToday(effWaktu)) return false;
+                            }
+                            return true;
+                          })
+                        : undefined;
+
+                      const isHighlighted = !!activeFlyer;
+                      const flyerTag = activeFlyer
+                        ? activeFlyer.tanggal_berlaku === todayStr
+                          ? "✦ Hari Ini"
+                          : activeFlyer.tanggal_berlaku === tomorrowStr
+                          ? "✦ Besok"
+                          : "✦ Info Flyer"
                         : null;
 
-                      return (
-                        <Pressable
-                          key={kajian.id}
-                          onPress={() => {
-                            if (Platform.OS !== "web") Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-                            router.push(`/kajian/${kajian.id}`);
-                          }}
-                          style={({ pressed }) => [
-                            styles.bentoItem,
-                            {
-                              borderBottomWidth: isLast ? 0 : 1,
-                              borderBottomColor: colors.border,
-                              borderLeftWidth: isSoon ? 3.5 : 0,
-                              borderLeftColor: isSoon ? colors.gold : "transparent",
-                              backgroundColor: pressed
-                                ? colors.highlight
-                                : isSoon
-                                ? colors.isDark
-                                  ? "rgba(217,180,67,0.14)"
-                                  : "rgba(245,230,163,0.42)"
-                                : "transparent",
-                            }
-                          ]}
-                        >
+                      const itemInner = (
+                        <>
+                          {isHighlighted && (
+                            <View style={[styles.stabiloLeftBar, { backgroundColor: colors.gold }]} />
+                          )}
                           <View style={styles.bentoItemTop}>
                             <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
-                              <View style={[styles.bentoTimeChip, { backgroundColor: isSoon ? (colors.isDark ? "rgba(217,180,67,0.24)" : "rgba(201,162,39,0.2)") : colors.highlight }]}>
-                                <Feather name="clock" size={10} color={isSoon ? (colors.isDark ? "#F5E6A3" : "#6B4E00") : colors.accentText} />
-                                <Text style={[styles.bentoTime, { color: isSoon ? (colors.isDark ? "#F5E6A3" : "#6B4E00") : colors.accentText }]}>
+                              <View
+                                style={[
+                                  styles.bentoTimeChip,
+                                  {
+                                    backgroundColor: isHighlighted
+                                      ? colors.isDark
+                                        ? "rgba(217,180,67,0.22)"
+                                        : "rgba(201,162,39,0.2)"
+                                      : colors.highlight,
+                                  },
+                                ]}
+                              >
+                                <Feather
+                                  name="clock"
+                                  size={10}
+                                  color={isHighlighted ? (colors.isDark ? "#F5E6A3" : "#6B4E00") : colors.accentText}
+                                />
+                                <Text
+                                  style={[
+                                    styles.bentoTime,
+                                    { color: isHighlighted ? (colors.isDark ? "#F5E6A3" : "#6B4E00") : colors.accentText },
+                                  ]}
+                                >
                                   {kajian.waktu.includes("konfirmasi") ? "Confirm" : kajian.waktu.split("-")[0].trim()}
                                 </Text>
                               </View>
-                              {soonTag && (
-                                <View style={[styles.soonBadge, { backgroundColor: colors.gold }]}>
-                                  <Text style={styles.soonBadgeText}>{soonTag}</Text>
+                              {flyerTag && (
+                                <View
+                                  style={[
+                                    styles.soonBadge,
+                                    {
+                                      backgroundColor: colors.isDark
+                                        ? "rgba(232,199,102,0.22)"
+                                        : "rgba(201,162,39,0.18)",
+                                      borderWidth: 1,
+                                      borderColor: "rgba(201,162,39,0.55)",
+                                    },
+                                  ]}
+                                >
+                                  <Text
+                                    style={[
+                                      styles.soonBadgeText,
+                                      { color: colors.isDark ? "#F5E6A3" : "#7A5900" },
+                                    ]}
+                                  >
+                                    {flyerTag}
+                                  </Text>
                                 </View>
                               )}
                             </View>
@@ -953,7 +993,17 @@ export default function BerandaScreen() {
                               return null;
                             })()}
                           </View>
-                          <Text style={[styles.bentoTitle, { color: isBatal ? colors.mutedForeground : colors.foreground, textDecorationLine: isBatal ? "line-through" : "none" }]} numberOfLines={2}>
+                          <Text
+                            style={[
+                              styles.bentoTitle,
+                              {
+                                color: isBatal ? colors.mutedForeground : colors.foreground,
+                                fontFamily: isHighlighted ? "Inter_700Bold" : "Inter_500Medium",
+                                textDecorationLine: isBatal ? "line-through" : "none",
+                              },
+                            ]}
+                            numberOfLines={2}
+                          >
                             {kajian.judul}
                           </Text>
                           <Text style={[styles.bentoLoc, { color: isBatal ? colors.destructive : colors.mutedForeground }]} numberOfLines={1}>
@@ -963,6 +1013,40 @@ export default function BerandaScreen() {
                               <><Feather name="map-pin" size={10} /> {kajian.lokasi}</>
                             )}
                           </Text>
+                        </>
+                      );
+
+                      return (
+                        <Pressable
+                          key={kajian.id}
+                          onPress={() => {
+                            if (Platform.OS !== "web") Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                            router.push(`/kajian/${kajian.id}`);
+                          }}
+                          style={({ pressed }) => [
+                            {
+                              borderBottomWidth: isLast ? 0 : 1,
+                              borderBottomColor: colors.border,
+                              opacity: pressed ? 0.85 : 1,
+                            },
+                          ]}
+                        >
+                          {isHighlighted ? (
+                            <LinearGradient
+                              colors={
+                                colors.isDark
+                                  ? ["rgba(217,180,67,0.18)", "rgba(217,180,67,0.03)"]
+                                  : ["rgba(245,230,163,0.58)", "rgba(255,251,235,0.18)"]
+                              }
+                              start={{ x: 0, y: 0 }}
+                              end={{ x: 1, y: 0 }}
+                              style={[styles.bentoItem, { position: "relative", paddingLeft: 20 }]}
+                            >
+                              {itemInner}
+                            </LinearGradient>
+                          ) : (
+                            <View style={styles.bentoItem}>{itemInner}</View>
+                          )}
                         </Pressable>
                       );
                     })}
@@ -1175,16 +1259,23 @@ const styles = StyleSheet.create({
     height: 12,
     backgroundColor: "rgba(255,255,255,0.28)",
   },
+  stabiloLeftBar: {
+    position: "absolute",
+    left: 6,
+    top: 10,
+    bottom: 10,
+    width: 3.5,
+    borderRadius: 4,
+  },
   soonBadge: {
-    paddingHorizontal: 6,
+    paddingHorizontal: 7,
     paddingVertical: 2,
-    borderRadius: 6,
+    borderRadius: 8,
   },
   soonBadgeText: {
     fontSize: 9.5,
     fontFamily: "Inter_700Bold",
-    color: "#1A2744",
-    letterSpacing: 0.2,
+    letterSpacing: 0.25,
   },
 
   // Header

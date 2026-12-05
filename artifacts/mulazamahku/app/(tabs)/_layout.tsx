@@ -181,32 +181,24 @@ function ClassicTabLayout() {
               return <SymbolViewComponent name="house" tintColor={color} size={24} />;
             }
 
-            if (isOddTabs) {
-              return (
-                <View
-                  style={{
-                    backgroundColor: focused ? colors.primary : colors.secondary,
-                    width: 40,
-                    height: 40,
-                    borderRadius: 20,
-                    justifyContent: "center",
-                    alignItems: "center",
-                    marginTop: -6,
-                    marginBottom: 2,
-                    shadowColor: colors.primary,
-                    shadowOffset: { width: 0, height: 3 },
-                    shadowOpacity: 0.28,
-                    shadowRadius: 6,
-                    elevation: 4,
-                  }}
-                >
-                  <Feather name="home" size={20} color="#FFFFFF" />
-                </View>
-              );
-            }
-
-            // Jika jumlah tab genap, tampilkan sebagai tab normal
-            return <Feather name="home" size={22} color={color} />;
+            return (
+              <View
+                style={{
+                  backgroundColor: focused ? colors.primary : colors.isDark ? colors.highlight : "rgba(26,39,68,0.12)",
+                  width: 30,
+                  height: 30,
+                  borderRadius: 15,
+                  justifyContent: "center",
+                  alignItems: "center",
+                }}
+              >
+                <Feather
+                  name="home"
+                  size={16}
+                  color={focused ? "#FFFFFF" : color}
+                />
+              </View>
+            );
           },
         }}
       />
