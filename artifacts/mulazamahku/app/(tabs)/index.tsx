@@ -383,6 +383,7 @@ export default function BerandaScreen() {
   const [showArsipModal, setShowArsipModal] = useState(false);
   const [showCalendarModal, setShowCalendarModal] = useState(false);
   const [showChatbotModal, setShowChatbotModal] = useState(false);
+  const [showStickyDate, setShowStickyDate] = useState(false);
 
   const calendarKajianData = useMemo(() => ({
     kajian: allKajianList,
@@ -445,10 +446,55 @@ export default function BerandaScreen() {
 
   return (
     <View style={[styles.root, { backgroundColor: colors.background }]}>
+      {/* Sticky Tanggal Hari Ini (freeze di atas saat user scroll ke bawah) */}
+      {showStickyDate && (
+        <LinearGradient
+          colors={colors.isDark ? [colors.header, colors.headerAlt] : [colors.primary, colors.secondary]}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 0 }}
+          style={[
+            styles.stickyDateWrap,
+            { paddingTop: insets.top + (Platform.OS === "web" ? 8 : 6) },
+          ]}
+        >
+          <Pressable
+            onPress={() => {
+              if (Platform.OS !== "web") Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+              setShowCalendarModal(true);
+            }}
+            style={({ pressed }) => [styles.stickyDateInner, { opacity: pressed ? 0.85 : 1 }]}
+          >
+            <View style={{ flexDirection: "row", alignItems: "center", gap: 10, flex: 1 }}>
+              <View style={[styles.stickyCalendarIcon, { backgroundColor: colors.gold }]}>
+                <Feather name="calendar" size={14} color="#1A2744" />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.stickyDateMasehi} numberOfLines={1}>
+                  {formatMasehi(new Date())}
+                </Text>
+                <Text style={styles.stickyDateHijri} numberOfLines={1}>
+                  {formatHijri(new Date())}
+                </Text>
+              </View>
+            </View>
+            <View style={styles.stickyRightPill}>
+              <Text style={styles.pekanText}>Pekan {Math.ceil(new Date().getDate() / 7)}</Text>
+              <View style={styles.stickyRightSep} />
+              <Text style={styles.calendarLaunchAction}>Jadwal</Text>
+              <Feather name="chevron-right" size={13} color="#F5E6A3" />
+            </View>
+          </Pressable>
+        </LinearGradient>
+      )}
+
       <WebPullToRefresh
         onRefresh={onRefresh}
         refreshing={refreshing}
         primaryColor={colors.primary}
+        onScrollOffset={(y) => {
+          const next = y > 165;
+          if (next !== showStickyDate) setShowStickyDate(next);
+        }}
         style={[styles.root, { backgroundColor: colors.background }]}
         contentContainerStyle={{
           paddingBottom: insets.bottom + 90,
@@ -835,6 +881,26 @@ export default function BerandaScreen() {
                         return bDate >= today;
                       });
 
+                      // Cek apakah kajian ini sudah dekat (Terdekat / Hari Ini / Besok) untuk stabilo elegan
+                      const nowDate = new Date();
+                      const todayDate = new Date(nowDate.getFullYear(), nowDate.getMonth(), nowDate.getDate());
+                      const tomorrowDate = new Date(nowDate.getFullYear(), nowDate.getMonth(), nowDate.getDate() + 1);
+                      const isTodayUpcoming =
+                        !isBatal &&
+                        isKajianOnDate(kajian, todayDate, flyers) &&
+                        !isKajianPassedToday(kajian.waktu);
+                      const isTomorrowUpcoming =
+                        !isBatal && isKajianOnDate(kajian, tomorrowDate, flyers);
+                      const isNearest = !isBatal && highlight?.id === kajian.id;
+                      const isSoon = isNearest || isTodayUpcoming || isTomorrowUpcoming;
+                      const soonTag = isTodayUpcoming
+                        ? "Hari Ini"
+                        : isTomorrowUpcoming
+                        ? "Besok"
+                        : isNearest
+                        ? "Terdekat"
+                        : null;
+
                       return (
                         <Pressable
                           key={kajian.id}
@@ -847,16 +913,31 @@ export default function BerandaScreen() {
                             {
                               borderBottomWidth: isLast ? 0 : 1,
                               borderBottomColor: colors.border,
-                              backgroundColor: pressed ? colors.highlight : "transparent",
+                              borderLeftWidth: isSoon ? 3.5 : 0,
+                              borderLeftColor: isSoon ? colors.gold : "transparent",
+                              backgroundColor: pressed
+                                ? colors.highlight
+                                : isSoon
+                                ? colors.isDark
+                                  ? "rgba(217,180,67,0.14)"
+                                  : "rgba(245,230,163,0.42)"
+                                : "transparent",
                             }
                           ]}
                         >
                           <View style={styles.bentoItemTop}>
-                            <View style={[styles.bentoTimeChip, { backgroundColor: colors.highlight }]}>
-                              <Feather name="clock" size={10} color={colors.accentText} />
-                              <Text style={[styles.bentoTime, { color: colors.accentText }]}>
-                                {kajian.waktu.includes("konfirmasi") ? "Confirm" : kajian.waktu.split("-")[0].trim()}
-                              </Text>
+                            <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+                              <View style={[styles.bentoTimeChip, { backgroundColor: isSoon ? (colors.isDark ? "rgba(217,180,67,0.24)" : "rgba(201,162,39,0.2)") : colors.highlight }]}>
+                                <Feather name="clock" size={10} color={isSoon ? (colors.isDark ? "#F5E6A3" : "#6B4E00") : colors.accentText} />
+                                <Text style={[styles.bentoTime, { color: isSoon ? (colors.isDark ? "#F5E6A3" : "#6B4E00") : colors.accentText }]}>
+                                  {kajian.waktu.includes("konfirmasi") ? "Confirm" : kajian.waktu.split("-")[0].trim()}
+                                </Text>
+                              </View>
+                              {soonTag && (
+                                <View style={[styles.soonBadge, { backgroundColor: colors.gold }]}>
+                                  <Text style={styles.soonBadgeText}>{soonTag}</Text>
+                                </View>
+                              )}
                             </View>
                             {(() => {
                               const pMatch = kajian.hari.match(/pekan(?:\s*ke[- ]*)?\s*([\d]+(?:\s*(?:&|,|dan|-)\s*\d+)*)/i);
@@ -1039,6 +1120,72 @@ export default function BerandaScreen() {
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
+  stickyDateWrap: {
+    position: "absolute",
+    top: 0,
+    left: 0,
+    right: 0,
+    zIndex: 60,
+    paddingHorizontal: 16,
+    paddingBottom: 10,
+    borderBottomWidth: 1,
+    borderBottomColor: "rgba(201,162,39,0.45)",
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.18,
+    shadowRadius: 8,
+    elevation: 8,
+  },
+  stickyDateInner: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 10,
+  },
+  stickyCalendarIcon: {
+    width: 30,
+    height: 30,
+    borderRadius: 8,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  stickyDateMasehi: {
+    fontSize: 12.5,
+    fontFamily: "Inter_700Bold",
+    color: "#FFFFFF",
+  },
+  stickyDateHijri: {
+    fontSize: 10.5,
+    fontFamily: "Inter_500Medium",
+    color: "#F5E6A3",
+  },
+  stickyRightPill: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    backgroundColor: "rgba(255,255,255,0.12)",
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.28)",
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 10,
+  },
+  stickyRightSep: {
+    width: 1,
+    height: 12,
+    backgroundColor: "rgba(255,255,255,0.28)",
+  },
+  soonBadge: {
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderRadius: 6,
+  },
+  soonBadgeText: {
+    fontSize: 9.5,
+    fontFamily: "Inter_700Bold",
+    color: "#1A2744",
+    letterSpacing: 0.2,
+  },
 
   // Header
   headerSection: {

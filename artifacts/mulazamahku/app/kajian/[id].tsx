@@ -9,6 +9,7 @@ import { StorageService } from "@/services/storage";
 import { useColors } from "@/hooks/useColors";
 import { DUMMY_KAJIAN, PENGAJAR_PROFILES, ADMIN_KAJIAN_CONTACTS } from "@/services/dummyData";
 import { OjekMuslimahModal } from "@/components/OjekMuslimahModal";
+import { FullCalendarModal } from "@/components/FullCalendarModal";
 import { KajianTambahanService } from "@/services/kajianTambahanService";
 import { KajianBatalService, KajianBatal } from "@/services/kajianBatalService";
 import { ProgressService, ProgressData } from "@/services/progressService";
@@ -50,6 +51,7 @@ export default function KajianDetailScreen() {
   const [manualTanggal, setManualTanggal] = useState("");
   const [inputHeight, setInputHeight] = useState(80);
   const [ojekModalVisible, setOjekModalVisible] = useState(false);
+  const [datePickerModalVisible, setDatePickerModalVisible] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
 
   const [rujukanList, setRujukanList] = useState<RujukanKitab[]>([]);
@@ -552,35 +554,62 @@ export default function KajianDetailScreen() {
             {(user?.role === "pengajar" || user?.role === "admin") ? (
               <>
                 <Text style={[styles.descText, { color: colors.mutedForeground, marginBottom: 12 }]}>
-                  Catat sampai mana materi atau halaman kitab yang telah diajarkan, lalu ketik untuk kajian tanggal berapa materi ini dilanjutkan.
+                  Catat sampai mana materi atau halaman kitab yang telah diajarkan, lalu pilih tanggal kajian berikutnya langsung dari kalender.
                 </Text>
 
-                {/* Ketik manual tanggal kajian berikutnya */}
+                {/* Pilih tanggal kajian berikutnya langsung dari Kalender Lengkap */}
                 <Text style={[styles.progressDisplayLabel, { color: colors.foreground, marginBottom: 8 }]}>
                   Untuk kajian tanggal
                 </Text>
-                <View style={[styles.manualDateWrap, { backgroundColor: colors.background, borderColor: colors.border }]}>
-                  <Feather name="calendar" size={15} color={colors.mutedForeground} />
-                  <TextInput
-                    value={manualTanggal}
-                    onChangeText={applyManualTanggal}
-                    placeholder="Ketik tanggal: DD/MM/YYYY"
-                    placeholderTextColor={colors.mutedForeground}
-                    keyboardType="number-pad"
-                    maxLength={10}
-                    style={[styles.manualDateInput, { color: colors.foreground }]}
-                  />
-                  {tanggalKajian && (
-                    <Pressable onPress={() => { setTanggalKajian(null); setManualTanggal(""); }} hitSlop={8}>
-                      <Feather name="x-circle" size={16} color={colors.mutedForeground} />
+                <Pressable
+                  onPress={() => {
+                    if (Platform.OS !== "web") Haptics.selectionAsync();
+                    setDatePickerModalVisible(true);
+                  }}
+                  style={({ pressed }) => [
+                    styles.manualDateWrap,
+                    {
+                      backgroundColor: colors.background,
+                      borderColor: tanggalKajian ? colors.gold : colors.border,
+                      paddingVertical: 11,
+                      opacity: pressed ? 0.8 : 1,
+                    },
+                  ]}
+                >
+                  <Feather name="calendar" size={16} color={tanggalKajian ? colors.gold : colors.accentText} />
+                  <View style={{ flex: 1 }}>
+                    <Text
+                      style={{
+                        fontSize: 13.5,
+                        fontFamily: tanggalKajian ? "Inter_600SemiBold" : "Inter_400Regular",
+                        color: tanggalKajian ? colors.foreground : colors.mutedForeground,
+                      }}
+                    >
+                      {tanggalKajian && parseDateStr(tanggalKajian)
+                        ? formatMasehi(parseDateStr(tanggalKajian)!)
+                        : "Ketuk untuk pilih tanggal dari kalender"}
+                    </Text>
+                    {tanggalKajian && parseDateStr(tanggalKajian) && (
+                      <Text style={{ fontSize: 11, fontFamily: "Inter_500Medium", color: colors.gold, marginTop: 1 }}>
+                        {formatHijri(parseDateStr(tanggalKajian)!)}
+                      </Text>
+                    )}
+                  </View>
+                  {tanggalKajian ? (
+                    <Pressable
+                      onPress={(e) => {
+                        e.stopPropagation();
+                        setTanggalKajian(null);
+                        setManualTanggal("");
+                      }}
+                      hitSlop={8}
+                    >
+                      <Feather name="x-circle" size={17} color={colors.mutedForeground} />
                     </Pressable>
+                  ) : (
+                    <Feather name="chevron-right" size={16} color={colors.mutedForeground} />
                   )}
-                </View>
-                {tanggalKajian && parseDateStr(tanggalKajian) && (
-                  <Text style={[styles.progressDateSmall, { color: colors.gold, marginBottom: 12, marginTop: -4 }]}>
-                    {formatMasehi(parseDateStr(tanggalKajian)!)} · {formatHijri(parseDateStr(tanggalKajian)!)}
-                  </Text>
-                )}
+                </Pressable>
 
                 <Text style={[styles.progressDisplayLabel, { color: colors.foreground, marginBottom: 8 }]}>
                   Materi sampai
@@ -794,6 +823,20 @@ export default function KajianDetailScreen() {
         visible={ojekModalVisible}
         onClose={() => setOjekModalVisible(false)}
         defaultTujuan={kajian.lokasi}
+      />
+
+      <FullCalendarModal
+        visible={datePickerModalVisible}
+        onClose={() => setDatePickerModalVisible(false)}
+        mode="pick"
+        initialDate={tanggalKajian ? parseDateStr(tanggalKajian) : null}
+        kajianData={{ kajian: [kajian], flyers: [], batal: batalList }}
+        onSelectDate={(d) => {
+          setTanggalKajian(toDateStr(d));
+          setManualTanggal(
+            `${String(d.getDate()).padStart(2, "0")}/${String(d.getMonth() + 1).padStart(2, "0")}/${d.getFullYear()}`
+          );
+        }}
       />
 
       {batalModalVisible && (

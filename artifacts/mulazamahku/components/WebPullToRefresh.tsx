@@ -18,6 +18,7 @@ interface Props {
   style?: any;
   contentContainerStyle?: any;
   primaryColor?: string;
+  onScrollOffset?: (y: number) => void;
 }
 
 /**
@@ -32,6 +33,7 @@ export function WebPullToRefresh({
   style,
   contentContainerStyle,
   primaryColor = "#1B5B8D",
+  onScrollOffset,
 }: Props) {
   // Native: gunakan RefreshControl biasa
   if (Platform.OS !== "web") {
@@ -40,6 +42,12 @@ export function WebPullToRefresh({
         style={style}
         contentContainerStyle={contentContainerStyle}
         showsVerticalScrollIndicator={false}
+        scrollEventThrottle={16}
+        onScroll={
+          onScrollOffset
+            ? (e) => onScrollOffset(e.nativeEvent.contentOffset.y)
+            : undefined
+        }
         refreshControl={
           <RefreshControl
             refreshing={refreshing}
@@ -65,7 +73,8 @@ export function WebPullToRefresh({
   const handleScroll = useCallback((e: any) => {
     const offsetY = e.nativeEvent.contentOffset.y;
     setIsAtTop(offsetY <= 2);
-  }, []);
+    onScrollOffset?.(offsetY);
+  }, [onScrollOffset]);
 
   const handleTouchStart = useCallback((e: any) => {
     if (!isAtTop || refreshing) return;

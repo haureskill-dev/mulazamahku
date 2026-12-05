@@ -34,6 +34,10 @@ interface FullCalendarModalProps {
   onClose: () => void;
   kajianData: KajianData;
   onSyncNotif?: () => void;
+  /** Mode "pick" memungkinkan pengguna memilih tanggal langsung dari kalender lengkap */
+  mode?: "view" | "pick";
+  initialDate?: Date | null;
+  onSelectDate?: (date: Date) => void;
 }
 
 export function FullCalendarModal({
@@ -41,6 +45,9 @@ export function FullCalendarModal({
   onClose,
   kajianData,
   onSyncNotif,
+  mode = "view",
+  initialDate,
+  onSelectDate,
 }: FullCalendarModalProps) {
   const insets = useSafeAreaInsets();
   const colors = useColors();
@@ -61,9 +68,10 @@ export function FullCalendarModal({
   const batalBorder = colors.isDark ? "rgba(224,96,90,0.45)" : "#FCA5A5";
 
   const today = useMemo(() => new Date(), []);
-  const [currentYear, setCurrentYear] = useState(() => today.getFullYear());
-  const [currentMonth, setCurrentMonth] = useState(() => today.getMonth());
-  const [selectedDate, setSelectedDate] = useState<Date>(() => today);
+  const seedDate = initialDate || today;
+  const [currentYear, setCurrentYear] = useState(() => seedDate.getFullYear());
+  const [currentMonth, setCurrentMonth] = useState(() => seedDate.getMonth());
+  const [selectedDate, setSelectedDate] = useState<Date>(() => seedDate);
 
   const prevMonth = () => {
     if (Platform.OS !== "web") Haptics.selectionAsync();
@@ -171,7 +179,9 @@ export function FullCalendarModal({
               <Feather name="x" size={22} color="#FFFFFF" />
             </Pressable>
             <View style={{ flex: 1, paddingHorizontal: 10 }}>
-              <Text style={styles.modalHeaderTitle}>Jadwal Kalender Lengkap</Text>
+              <Text style={styles.modalHeaderTitle}>
+                {mode === "pick" ? "Pilih Tanggal Kajian" : "Jadwal Kalender Lengkap"}
+              </Text>
             </View>
             <Pressable
               onPress={jumpToToday}
@@ -337,6 +347,36 @@ export function FullCalendarModal({
               </View>
             ))}
           </View>
+
+          {/* Tombol Konfirmasi Tanggal saat mode === "pick" */}
+          {mode === "pick" && onSelectDate && (
+            <Pressable
+              onPress={() => {
+                if (Platform.OS !== "web") Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+                onSelectDate(selectedDate);
+                onClose();
+              }}
+              style={({ pressed }) => [
+                {
+                  backgroundColor: colors.primary,
+                  borderRadius: 14,
+                  paddingVertical: 14,
+                  paddingHorizontal: 18,
+                  flexDirection: "row",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  gap: 8,
+                  marginBottom: 18,
+                  opacity: pressed ? 0.85 : 1,
+                },
+              ]}
+            >
+              <Feather name="check-circle" size={17} color="#FFFFFF" />
+              <Text style={{ color: "#FFFFFF", fontSize: 14, fontFamily: "Inter_700Bold" }}>
+                Pilih {formatMasehi(selectedDate)}
+              </Text>
+            </Pressable>
+          )}
 
           {/* Bagian Detail Tanggal Terpilih */}
           <View style={styles.selectedDetailSection}>
