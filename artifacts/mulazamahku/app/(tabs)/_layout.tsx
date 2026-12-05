@@ -95,6 +95,9 @@ function ClassicTabLayout() {
         tabBarActiveTintColor: colors.primary,
         tabBarInactiveTintColor: colors.mutedForeground,
         tabBarLabelPosition: "below-icon",
+        tabBarItemStyle: isWeb
+          ? { flexDirection: "column", alignItems: "center", justifyContent: "center" }
+          : undefined,
         tabBarStyle: {
           position: "absolute",
           backgroundColor: isIOS ? "transparent" : colors.background,
@@ -169,8 +172,8 @@ function ClassicTabLayout() {
       <Tabs.Screen
         name="index"
         options={{
-          title: "Beranda",
-          tabBarShowLabel: isOddTabs ? false : true,
+          title: isOddTabs ? "" : "Beranda",
+          tabBarShowLabel: !isOddTabs,
           tabBarLabel: isOddTabs ? () => null : "Beranda",
           tabBarIcon: ({ color, focused }) => {
             if (isIOS && SymbolViewComponent) {
