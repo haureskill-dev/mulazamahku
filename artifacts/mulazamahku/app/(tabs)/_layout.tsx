@@ -96,17 +96,18 @@ function ClassicTabLayout() {
         tabBarInactiveTintColor: colors.mutedForeground,
         tabBarLabelPosition: "below-icon",
         tabBarItemStyle: isWeb
-          ? { flexDirection: "column", alignItems: "center", justifyContent: "center" }
-          : undefined,
+          ? { flexDirection: "column", alignItems: "center", justifyContent: "center", overflow: "visible" }
+          : { overflow: "visible" },
         tabBarStyle: {
           position: "absolute",
           backgroundColor: isIOS ? "transparent" : colors.background,
           borderTopWidth: isWeb ? 1 : 0,
           borderTopColor: colors.border,
           elevation: 0,
+          overflow: "visible",
           paddingBottom: isWeb ? 8 : safeAreaInsets.bottom,
           paddingTop: isWeb ? 6 : 4,
-          ...(isWeb ? { height: 68 } : {}),
+          ...(isWeb ? { height: 64 } : {}),
         },
         tabBarBackground: () =>
           isIOS ? (
@@ -174,31 +175,43 @@ function ClassicTabLayout() {
         name="index"
         options={{
           title: "Beranda",
-          tabBarShowLabel: true,
           tabBarLabel: "Beranda",
-          tabBarIcon: ({ color, focused }) => {
+          tabBarIconStyle: isOddTabs
+            ? { width: 52, height: 28, overflow: "visible" }
+            : undefined,
+          tabBarIcon: ({ color }) => {
             if (isIOS && SymbolViewComponent) {
               return <SymbolViewComponent name="house" tintColor={color} size={24} />;
             }
 
-            return (
-              <View
-                style={{
-                  backgroundColor: focused ? colors.primary : colors.isDark ? colors.highlight : "rgba(26,39,68,0.12)",
-                  width: 30,
-                  height: 30,
-                  borderRadius: 15,
-                  justifyContent: "center",
-                  alignItems: "center",
-                }}
-              >
-                <Feather
-                  name="home"
-                  size={16}
-                  color={focused ? "#FFFFFF" : color}
-                />
-              </View>
-            );
+            if (isOddTabs) {
+              return (
+                <View
+                  style={{
+                    position: "absolute",
+                    bottom: 2,
+                    left: 2,
+                    backgroundColor: colors.primary,
+                    width: 48,
+                    height: 48,
+                    borderRadius: 24,
+                    justifyContent: "center",
+                    alignItems: "center",
+                    borderWidth: 3,
+                    borderColor: colors.background,
+                    shadowColor: colors.primary,
+                    shadowOffset: { width: 0, height: 4 },
+                    shadowOpacity: 0.3,
+                    shadowRadius: 8,
+                    elevation: 6,
+                  }}
+                >
+                  <Feather name="home" size={22} color="#FFFFFF" />
+                </View>
+              );
+            }
+
+            return <Feather name="home" size={22} color={color} />;
           },
         }}
       />

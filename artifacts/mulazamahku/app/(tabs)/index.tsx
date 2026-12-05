@@ -904,8 +904,14 @@ export default function BerandaScreen() {
                       const activeFlyer = !isBatal
                         ? flyers.find((f) => {
                             if (f.kajian_id !== kajian.id || !f.tanggal_berlaku) return false;
-                            if (f.tanggal_berlaku < todayStr) return false;
-                            if (f.tanggal_berlaku === todayStr) {
+                            const datePart = f.tanggal_berlaku.slice(0, 10);
+                            if (datePart < todayStr) return false;
+                            // Pastikan tanggal_berlaku flyer memang jatuh pada hari kartu ini (mis. Kamis hanya jika flyernya hari Kamis)
+                            const parts = datePart.split("-").map(Number);
+                            if (parts.length !== 3 || parts.some(Number.isNaN)) return false;
+                            const fDate = new Date(parts[0], parts[1] - 1, parts[2]);
+                            if (JS_DAY_TO_HARI[fDate.getDay()] !== day) return false;
+                            if (datePart === todayStr) {
                               const effWaktu = f.keterangan || kajian.waktu;
                               if (isKajianPassedToday(effWaktu)) return false;
                             }
@@ -914,10 +920,11 @@ export default function BerandaScreen() {
                         : undefined;
 
                       const isHighlighted = !!activeFlyer;
+                      const activeFlyerDate = activeFlyer?.tanggal_berlaku?.slice(0, 10);
                       const flyerTag = activeFlyer
-                        ? activeFlyer.tanggal_berlaku === todayStr
+                        ? activeFlyerDate === todayStr
                           ? "✦ Hari Ini"
-                          : activeFlyer.tanggal_berlaku === tomorrowStr
+                          : activeFlyerDate === tomorrowStr
                           ? "✦ Besok"
                           : "✦ Info Flyer"
                         : null;
