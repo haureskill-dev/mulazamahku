@@ -27,6 +27,7 @@ import { useFocusEffect } from "expo-router";
 import { FlyerService } from "@/services/flyerService";
 import { KajianTambahanService, KajianTambahan } from "@/services/kajianTambahanService";
 import { scheduleAllKajianReminders } from "@/services/notificationService";
+import { WebNotificationService } from "@/services/webNotificationService";
 import { DUMMY_KAJIAN } from "@/services/dummyData";
 import { sortFlyersBySchedule } from "@/utils/kajianSchedule";
 import { Flyer, Kajian } from "@/types";
@@ -248,7 +249,13 @@ export default function FlyerScreen() {
       else Alert.alert("Berhasil ✓", msg);
       
       fetchFlyers();
-      if (Platform.OS !== "web") scheduleAllKajianReminders(user?.role).catch(() => {});
+      if (Platform.OS !== "web") {
+        scheduleAllKajianReminders(user?.role).catch(() => {});
+      } else {
+        FlyerService.getAllFlyers()
+          .then((fresh) => WebNotificationService.syncFlyerReminders(fresh, allKajianList))
+          .catch(() => {});
+      }
     } else {
       // JANGAN reset form — biarkan user coba lagi tanpa isi ulang
       const msg = error || "Terjadi kesalahan.";
@@ -291,7 +298,13 @@ export default function FlyerScreen() {
       if (success) {
         if (Platform.OS !== "web") Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
         fetchFlyers();
-        if (Platform.OS !== "web") scheduleAllKajianReminders(user?.role).catch(() => {});
+        if (Platform.OS !== "web") {
+          scheduleAllKajianReminders(user?.role).catch(() => {});
+        } else {
+          FlyerService.getAllFlyers()
+            .then((fresh) => WebNotificationService.syncFlyerReminders(fresh, allKajianList))
+            .catch(() => {});
+        }
       } else {
         if (Platform.OS === "web") {
           window.alert(error || "Gagal menghapus flyer.");

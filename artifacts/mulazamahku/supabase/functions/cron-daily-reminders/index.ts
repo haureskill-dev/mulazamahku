@@ -8,59 +8,80 @@ const expoAccessToken = Deno.env.get("EXPO_ACCESS_TOKEN") || null;
 
 const supabase = createClient(supabaseUrl, supabaseServiceKey);
 
-function getDayNameIndonesian(date: Date): string {
-  const days = ["Ahad", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"];
-  return days[date.getDay()];
+function getTomorrowWibDateStr(): string {
+  // WIB = UTC+7
+  const nowWib = new Date(Date.now() + 7 * 60 * 60 * 1000);
+  const tomorrowWib = new Date(nowWib.getTime() + 24 * 60 * 60 * 1000);
+  const y = tomorrowWib.getUTCFullYear();
+  const m = String(tomorrowWib.getUTCMonth() + 1).padStart(2, "0");
+  const d = String(tomorrowWib.getUTCDate()).padStart(2, "0");
+  return `${y}-${m}-${d}`;
 }
 
-function getWeekOfMonth(date: Date): number {
-  const firstDay = new Date(date.getFullYear(), date.getMonth(), 1).getDay();
-  return Math.ceil((date.getDate() + firstDay) / 7);
+function extractTimeSnippet(text?: string | null): string {
+  if (!text) return "";
+  const m = text.match(/(\d{1,2}[.:]\d{2}(?:\s*(?:-|s\/?d\.?|sampai|hingga)\s*(?:\d{1,2}[.:]\d{2}|selesai))?)/i);
+  return m ? m[1].trim() : "";
 }
 
-function isKajianOnDate(kajian: any, date: Date, flyers: any[] = []): boolean {
-  if (kajian.status !== "aktif") return false;
+function extractJudulFromCaption(text?: string | null): string {
+  if (!text) return "Kajian Mulazamah";
+  const m = text.match(/(?:tema|materi|pembahasan|judul)\s*:?\s*([^\n]+)/i);
+  return m && m[1]?.trim() ? m[1].replace(/[*_]/g, "").trim() : "Kajian Mulazamah";
+}
 
-  const targetDay = getDayNameIndonesian(date);
-  if (!kajian.hari.toLowerCase().includes(targetDay.toLowerCase())) return false;
-
-  const weekNum = getWeekOfMonth(date);
-  const pekanMatch = kajian.hari.match(/pekan\s*([\d\s&,]+)/i);
-  if (!pekanMatch) return true;
-
-  return pekanMatch[1].includes(String(weekNum));
+function extractLokasiFromCaption(text?: string | null): string {
+  if (!text) return "";
+  const m = text.match(/(?:🕌|tempat|lokasi)\s*:?\s*([^\n]+)/i);
+  return m && m[1]?.trim() ? m[1].replace(/[*_]/g, "").trim() : "";
 }
 
 Deno.serve(async (req) => {
   try {
     const authHeader = req.headers.get("Authorization");
-    if (authHeader !== "Bearer ${supabaseServiceKey}") {
+    if (authHeader !== `Bearer ${supabaseServiceKey}`) {
       return new Response("Unauthorized", { status: 401 });
     }
 
-    console.log("[cron-daily-reminders] Memulai proses pengecekan jadwal kajian besok...");
+    const tomorrowStr = getTomorrowWibDateStr();
+    console.log(`[cron-daily-reminders] Cek flyer kajian untuk besok (${tomorrowStr} WIB)...`);
 
-    const tomorrow = new Date();
-    tomorrow.setDate(tomorrow.getDate() + 1);
-    
-    const { data: allKajian, error: kajianError } = await supabase
-      .from("kajian")
-      .select("*")
-      .eq("status", "aktif");
+    // Patokan utama: HANYA kajian yang memiliki flyer aktif untuk tanggal besok
+    const { data: flyersBesok, error: flyerError } = await supabase
+      .from("flyers")
+      .select("id, kajian_id, tanggal_berlaku, keterangan, created_at")
+      .eq("tanggal_berlaku", tomorrowStr)
+      .order("created_at", { ascending: false });
 
-    if (kajianError) throw kajianError;
+    if (flyerError) throw flyerError;
 
-    const kajianBesok = allKajian.filter(k => isKajianOnDate(k, tomorrow));
-
-    if (kajianBesok.length === 0) {
-      console.log("[cron-daily-reminders] Tidak ada kajian besok.");
-      return new Response(JSON.stringify({ message: "Tidak ada kajian besok" }), {
-        status: 200,
-        headers: { "Content-Type": "application/json" }
-      });
+    if (!flyersBesok || flyersBesok.length === 0) {
+      console.log(`[cron-daily-reminders] Tidak ada flyer kajian untuk besok (${tomorrowStr}).`);
+      return new Response(
+        JSON.stringify({ message: "Tidak ada flyer kajian untuk besok", tanggal: tomorrowStr }),
+        { status: 200, headers: { "Content-Type": "application/json" } }
+      );
     }
 
-    console.log("[cron-daily-reminders] Ditemukan ${kajianBesok.length} kajian besok.");
+    // Ambil kajian_batal & kajian_tambahan untuk melengkapi info & menyaring yang dibatalkan
+    const [{ data: batalList }, { data: kajianList }] = await Promise.all([
+      supabase.from("kajian_batal").select("kajian_id, tanggal, alasan").eq("tanggal", tomorrowStr),
+      supabase.from("kajian_tambahan").select("id, judul, waktu, lokasi, hari, is_deleted"),
+    ]);
+
+    const activeFlyers = flyersBesok.filter((f: any) => {
+      const isCancelled = (batalList || []).some((b: any) => b.kajian_id === f.kajian_id);
+      return !isCancelled;
+    });
+
+    if (activeFlyers.length === 0) {
+      return new Response(
+        JSON.stringify({ message: "Semua flyer besok dibatalkan", tanggal: tomorrowStr }),
+        { status: 200, headers: { "Content-Type": "application/json" } }
+      );
+    }
+
+    console.log(`[cron-daily-reminders] Ditemukan ${activeFlyers.length} flyer aktif untuk besok.`);
 
     const { data: tokens, error: tokensError } = await supabase
       .from("push_tokens")
@@ -73,25 +94,29 @@ Deno.serve(async (req) => {
       return new Response(JSON.stringify({ message: "Tidak ada token" }), { status: 200 });
     }
 
-    let totalSent = 0;
-    let totalErrors = 0;
-    const invalidTokens: string[] = [];
+    const items = activeFlyers.map((f: any) => {
+      const matched = (kajianList || []).find((k: any) => k.id === f.kajian_id && !k.is_deleted);
+      const waktu = extractTimeSnippet(f.keterangan) || matched?.waktu || "";
+      const lokasi = extractLokasiFromCaption(f.keterangan) || matched?.lokasi || "";
+      const judul = extractJudulFromCaption(f.keterangan) || matched?.judul || "Kajian Mulazamah";
+      return { flyerId: f.id, kajianId: f.kajian_id, judul, waktu, lokasi };
+    });
 
-    const kajianTitles = kajianBesok.map(k => k.judul).join(", ");
     let body = "";
-    if (kajianBesok.length === 1) {
-      const k = kajianBesok[0];
-      body = `Besok ada kajian ${k.judul} bersama ${k.ustadz} pukul ${k.waktu.replace("WIB", "").trim()}.`;
+    if (items.length === 1) {
+      const it = items[0];
+      body = `Besok ada kajian "${it.judul}"${it.lokasi ? ` di ${it.lokasi}` : ""}${it.waktu ? ` pukul ${it.waktu}` : ""}. Jangan sampai terlewat!`;
     } else {
-      body = `Besok ada ${kajianBesok.length} kajian: ${kajianTitles}. Jangan sampai terlewat!`;
+      const titles = items.map((i: any) => i.judul).join(", ");
+      body = `Besok ada ${items.length} kajian terkonfirmasi flyer: ${titles}. Jangan sampai terlewat!`;
     }
 
     const messages = tokens.map((t: { expo_token: string }) => ({
       to: t.expo_token,
       sound: "default",
-      title: "🗓️ Pengingat Kajian Besok",
+      title: "📚 Pengingat Kajian Besok",
       body,
-      data: { type: "reminder", kajianIds: kajianBesok.map(k => k.id) },
+      data: { type: "reminder", tanggal: tomorrowStr, flyerIds: items.map((i: any) => i.flyerId) },
       channelId: "kajian-reminders-v2",
       priority: "high",
     }));
@@ -101,6 +126,10 @@ Deno.serve(async (req) => {
       batches.push(messages.slice(i, i + 100));
     }
 
+    let totalSent = 0;
+    let totalErrors = 0;
+    const invalidTokens: string[] = [];
+
     for (const batch of batches) {
       const headers: Record<string, string> = {
         "Content-Type": "application/json",
@@ -108,7 +137,7 @@ Deno.serve(async (req) => {
       };
 
       if (expoAccessToken) {
-        headers["Authorization"] = "Bearer ${expoAccessToken}";
+        headers["Authorization"] = `Bearer ${expoAccessToken}`;
       }
 
       const response = await fetch(EXPO_PUSH_URL, {
@@ -143,23 +172,23 @@ Deno.serve(async (req) => {
       }
     }
 
-    console.log("[cron-daily-reminders] Sukses mengirim push notif H-1. Sent: ${totalSent}");
+    console.log(`[cron-daily-reminders] Sukses mengirim push notif H-1 flyer. Sent: ${totalSent}`);
 
-    return new Response(JSON.stringify({ 
-      success: true, 
-      sent: totalSent, 
-      errors: totalErrors,
-      kajianFound: kajianBesok.length
-    }), {
-      status: 200,
-      headers: { "Content-Type": "application/json" }
-    });
-
+    return new Response(
+      JSON.stringify({
+        success: true,
+        tanggal: tomorrowStr,
+        sent: totalSent,
+        errors: totalErrors,
+        flyerFound: items.length,
+      }),
+      { status: 200, headers: { "Content-Type": "application/json" } }
+    );
   } catch (error: any) {
     console.error("[cron-daily-reminders] Error:", error);
     return new Response(JSON.stringify({ error: error.message }), {
       status: 500,
-      headers: { "Content-Type": "application/json" }
+      headers: { "Content-Type": "application/json" },
     });
   }
 });
