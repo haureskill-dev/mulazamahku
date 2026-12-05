@@ -29,11 +29,23 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
-    StorageService.get<UserProfile>(StorageService.USER_KEY).then((saved) => {
+    StorageService.get<UserProfile>(StorageService.USER_KEY).then(async (saved) => {
       if (saved) {
         // Pastikan user lama yang belum punya role mendapat default "murid"
         if (!saved.role) saved.role = "murid";
         setUser(saved);
+
+        // Heartbeat harian: pastikan pengguna aktif yang sudah login lama juga tercatat di user_logs
+        if (!saved.isDeveloper && saved.email) {
+          try {
+            const todayKey = new Date().toISOString().slice(0, 10);
+            const lastPing = await StorageService.get<string>("@mulazamahku_last_user_log_day");
+            if (lastPing !== todayKey) {
+              await StorageService.set("@mulazamahku_last_user_log_day", todayKey);
+              logUserLogin(saved.nama, saved.email);
+            }
+          } catch {}
+        }
       }
       setIsLoading(false);
     });

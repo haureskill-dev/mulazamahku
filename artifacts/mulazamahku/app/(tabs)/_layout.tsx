@@ -94,6 +94,7 @@ function ClassicTabLayout() {
         headerShown: false,
         tabBarActiveTintColor: colors.primary,
         tabBarInactiveTintColor: colors.mutedForeground,
+        tabBarLabelPosition: "below-icon",
         tabBarStyle: {
           position: "absolute",
           backgroundColor: isIOS ? "transparent" : colors.background,
@@ -170,6 +171,7 @@ function ClassicTabLayout() {
         options={{
           title: "Beranda",
           tabBarShowLabel: isOddTabs ? false : true,
+          tabBarLabel: isOddTabs ? () => null : "Beranda",
           tabBarIcon: ({ color, focused }) => {
             if (isIOS && SymbolViewComponent) {
               return <SymbolViewComponent name="house" tintColor={color} size={24} />;

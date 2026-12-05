@@ -172,7 +172,6 @@ export function FullCalendarModal({
             </Pressable>
             <View style={{ flex: 1, paddingHorizontal: 10 }}>
               <Text style={styles.modalHeaderTitle}>Jadwal Kalender Lengkap</Text>
-              <Text style={styles.modalHeaderSub}>Sinkron Masehi & Hijriah</Text>
             </View>
             <Pressable
               onPress={jumpToToday}

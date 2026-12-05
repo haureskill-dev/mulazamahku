@@ -122,69 +122,119 @@ export default function ProfileScreen() {
   const [usersModalVisible, setUsersModalVisible] = useState(false);
   const [usersError, setUsersError] = useState<string | null>(null);
   const [loadingUsers, setLoadingUsers] = useState(false);
+  const [onlyValidUsers, setOnlyValidUsers] = useState(true);
   const [joinedUsers, setJoinedUsers] = useState<
-    { key: string; nama: string; email: string; platform: string; lastLogin: string; count: number }[]
+    { key: string; nama: string; email: string; platform: string; lastLogin: string; count: number; isValid: boolean }[]
   >([]);
+
+  const isValidRealEmail = (email: string) => {
+    const e = (email || "").trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/.test(e)) return false;
+    // Abaikan domain demo/internal dan TLD typo seperti .co/.c tanpa .com/.id
+    if (e.endsWith("@mulazamahku.com")) return false;
+    if (e.endsWith("@gmail.co") || e.endsWith("@gmail.c")) return false;
+    return true;
+  };
 
   const fetchJoinedUsers = useCallback(async () => {
     setLoadingUsers(true);
     setUsersError(null);
     try {
-      const [logsRes, tokensRes] = await Promise.all([
+      const [logsRes, tokensRes, faedahRes, kajianRes] = await Promise.all([
         supabase
           .from("user_logs")
           .select("nama, email, platform, logged_in_at")
           .order("logged_in_at", { ascending: false })
-          .limit(500),
+          .range(0, 4999),
         supabase
           .from("push_tokens")
           .select("user_name, user_role, expo_token, updated_at, created_at")
           .order("updated_at", { ascending: false })
-          .limit(500),
+          .range(0, 4999),
+        supabase
+          .from("faedah")
+          .select("uploader_name, uploader_email, created_at")
+          .order("created_at", { ascending: false })
+          .range(0, 1999),
+        supabase
+          .from("kajian_tambahan")
+          .select("created_by_email, created_at")
+          .order("created_at", { ascending: false })
+          .range(0, 1999),
       ]);
 
       const map = new Map<
         string,
-        { key: string; nama: string; email: string; platform: string; lastLogin: string; count: number }
+        { key: string; nama: string; email: string; platform: string; lastLogin: string; count: number; isValid: boolean }
       >();
+
+      const upsertUser = (nama: string, email: string, platform: string, ts: string) => {
+        const cleanEmail = (email || "").trim().toLowerCase();
+        const cleanName = (nama || "").trim() || "-";
+        const key = cleanEmail || `name:${cleanName.toLowerCase()}`;
+        const existing = map.get(key);
+        const valid = isValidRealEmail(cleanEmail);
+        if (!existing) {
+          map.set(key, {
+            key,
+            nama: cleanName,
+            email: cleanEmail || "-",
+            platform: platform || "-",
+            lastLogin: ts || "",
+            count: 1,
+            isValid: valid,
+          });
+        } else {
+          existing.count += 1;
+          // Pilih nama paling lengkap (bukan "Test" / singkatan pendek)
+          if (cleanName.length > existing.nama.length && !/^test/i.test(cleanName)) {
+            existing.nama = cleanName;
+          }
+          if (ts && (!existing.lastLogin || new Date(ts).getTime() > new Date(existing.lastLogin).getTime())) {
+            existing.lastLogin = ts;
+          }
+        }
+      };
 
       if (!logsRes.error && logsRes.data) {
         for (const row of logsRes.data as any[]) {
-          const key = (row.email || row.nama || "unknown").toLowerCase();
-          const existing = map.get(key);
-          if (!existing) {
-            map.set(key, {
-              key,
-              nama: row.nama || "-",
-              email: row.email || "-",
-              platform: row.platform || "-",
-              lastLogin: row.logged_in_at,
-              count: 1,
-            });
-          } else {
-            existing.count += 1;
+          upsertUser(row.nama, row.email, row.platform, row.logged_in_at);
+        }
+      }
+
+      if (!faedahRes.error && faedahRes.data) {
+        for (const row of faedahRes.data as any[]) {
+          if (row.uploader_email) {
+            upsertUser(row.uploader_name, row.uploader_email, "faedah", row.created_at);
+          }
+        }
+      }
+
+      if (!kajianRes.error && kajianRes.data) {
+        for (const row of kajianRes.data as any[]) {
+          if (row.created_by_email) {
+            upsertUser(row.created_by_email.split("@")[0], row.created_by_email, "jadwal", row.created_at);
           }
         }
       }
 
       if (!tokensRes.error && tokensRes.data) {
         for (const row of tokensRes.data as any[]) {
-          const nama = row.user_name || "Pengguna Aplikasi";
-          const key = `token:${nama.toLowerCase()}`;
-          if (!Array.from(map.values()).some((v) => v.nama.toLowerCase() === nama.toLowerCase())) {
-            const existing = map.get(key);
-            if (!existing) {
-              map.set(key, {
-                key,
-                nama,
-                email: `Peran: ${row.user_role || "murid"}`,
-                platform: "mobile",
-                lastLogin: row.updated_at || row.created_at,
-                count: 1,
-              });
-            } else {
-              existing.count += 1;
-            }
+          const nama = (row.user_name || "").trim();
+          if (!nama) continue;
+          const alreadyExists = Array.from(map.values()).some(
+            (v) => v.nama.toLowerCase() === nama.toLowerCase()
+          );
+          if (!alreadyExists) {
+            map.set(`token:${nama.toLowerCase()}`, {
+              key: `token:${nama.toLowerCase()}`,
+              nama,
+              email: `Peran: ${row.user_role || "murid"}`,
+              platform: "mobile",
+              lastLogin: row.updated_at || row.created_at || "",
+              count: 1,
+              isValid: true,
+            });
           }
         }
       }
@@ -192,7 +242,10 @@ export default function ProfileScreen() {
       if (map.size === 0 && logsRes.error) {
         setUsersError(`Gagal membaca user_logs: ${logsRes.error.message}`);
       } else {
-        setJoinedUsers(Array.from(map.values()));
+        const sorted = Array.from(map.values()).sort(
+          (a, b) => new Date(b.lastLogin || 0).getTime() - new Date(a.lastLogin || 0).getTime()
+        );
+        setJoinedUsers(sorted);
       }
     } catch (e: any) {
       setUsersError(e?.message || "Gagal memuat daftar pengguna.");
@@ -391,13 +444,46 @@ export default function ProfileScreen() {
 
           {usersModalVisible && (
             <View style={{ marginTop: 12, borderTopWidth: 1, borderTopColor: colors.border, paddingTop: 12 }}>
-              <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 10 }}>
+              <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 8 }}>
                 <Text style={{ fontSize: 13, fontFamily: "Inter_700Bold", color: colors.foreground }}>
-                  Terdaftar ({joinedUsers.length} pengguna)
+                  Terdaftar ({(onlyValidUsers ? joinedUsers.filter((u) => u.isValid) : joinedUsers).length} pengguna)
                 </Text>
                 <Pressable onPress={fetchJoinedUsers} hitSlop={8} style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
                   <Feather name="refresh-cw" size={13} color={colors.accentText} />
                   <Text style={{ fontSize: 11, fontFamily: "Inter_600SemiBold", color: colors.accentText }}>Muat Ulang</Text>
+                </Pressable>
+              </View>
+
+              <View style={{ flexDirection: "row", gap: 6, marginBottom: 10 }}>
+                <Pressable
+                  onPress={() => setOnlyValidUsers(true)}
+                  style={{
+                    paddingHorizontal: 10,
+                    paddingVertical: 5,
+                    borderRadius: 8,
+                    backgroundColor: onlyValidUsers ? colors.primary : colors.surface,
+                    borderWidth: 1,
+                    borderColor: onlyValidUsers ? colors.primary : colors.border,
+                  }}
+                >
+                  <Text style={{ fontSize: 11, fontFamily: "Inter_600SemiBold", color: onlyValidUsers ? "#FFF" : colors.foreground }}>
+                    Email Valid ({joinedUsers.filter((u) => u.isValid).length})
+                  </Text>
+                </Pressable>
+                <Pressable
+                  onPress={() => setOnlyValidUsers(false)}
+                  style={{
+                    paddingHorizontal: 10,
+                    paddingVertical: 5,
+                    borderRadius: 8,
+                    backgroundColor: !onlyValidUsers ? colors.primary : colors.surface,
+                    borderWidth: 1,
+                    borderColor: !onlyValidUsers ? colors.primary : colors.border,
+                  }}
+                >
+                  <Text style={{ fontSize: 11, fontFamily: "Inter_600SemiBold", color: !onlyValidUsers ? "#FFF" : colors.foreground }}>
+                    Semua Log ({joinedUsers.length})
+                  </Text>
                 </Pressable>
               </View>
 
@@ -419,7 +505,7 @@ export default function ProfileScreen() {
                   </Text>
                 </View>
               ) : (
-                joinedUsers.map((u) => (
+                (onlyValidUsers ? joinedUsers.filter((u) => u.isValid) : joinedUsers).map((u) => (
                   <View
                     key={u.key}
                     style={{

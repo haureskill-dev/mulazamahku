@@ -35,6 +35,7 @@ import { FullCalendarModal } from "@/components/FullCalendarModal";
 import { FloatingScrollParchment } from "@/components/FloatingScrollParchment";
 import { MulazamahChatbotModal } from "@/components/MulazamahChatbotModal";
 import { formatHijri, formatMasehi } from "@/utils/dates";
+import { sortFlyersBySchedule } from "@/utils/kajianSchedule";
 import { WebNotificationService } from "@/services/webNotificationService";
 import { setThemeMode } from "@/services/themeStore";
 
@@ -146,52 +147,6 @@ function getStartMinutes(waktu: string): number {
   const match = waktu.match(/(\d{2})[.:]\s*(\d{2})/);
   if (match) return parseInt(match[1], 10) * 60 + parseInt(match[2], 10);
   return 9999;
-}
-
-/**
- * Hitung timestamp jadwal kajian terdekat untuk sebuah flyer (dalam ms),
- * supaya flyer otomatis terurut dari hari & jam kajian paling dekat (paling kiri).
- * Flyer yang tanggal berlakunya sudah lewat ditempatkan setelah flyer yang akan datang.
- */
-function getFlyerSortTimestamp(flyer: Flyer, allKajian: Kajian[], allFlyers: Flyer[]): number {
-  const now = new Date();
-  const kajian = allKajian.find((k) => k.id === flyer.kajian_id);
-
-  // 1. Jika flyer punya tanggal_berlaku spesifik (YYYY-MM-DD)
-  if (flyer.tanggal_berlaku) {
-    const parts = flyer.tanggal_berlaku.split("-").map(Number);
-    if (parts.length === 3 && !parts.some(Number.isNaN)) {
-      const [y, m, d] = parts;
-      const mins = getStartMinutes(flyer.keterangan || kajian?.waktu || "");
-      const hh = mins < 1440 ? Math.floor(mins / 60) : 8;
-      const mm = mins < 1440 ? mins % 60 : 0;
-      const eventDate = new Date(y, m - 1, d, hh, mm, 0, 0);
-      // Buffer 60 menit setelah mulai
-      if (eventDate.getTime() + 60 * 60_000 >= now.getTime()) {
-        return eventDate.getTime();
-      }
-      // Sudah lewat: taruh setelah yang akan datang (urutkan yang paling baru lewat dulu)
-      return 1e15 + (1e13 - eventDate.getTime());
-    }
-  }
-
-  // 2. Cocokkan dengan jadwal rutin kajian terkait dalam 31 hari ke depan
-  if (kajian) {
-    for (let offset = 0; offset < 31; offset++) {
-      const date = new Date(now.getFullYear(), now.getMonth(), now.getDate() + offset);
-      if (!isKajianOnDate(kajian, date, allFlyers)) continue;
-      const flyerWaktu = extractTimeFromFlyer(kajian, date, allFlyers);
-      const effectiveWaktu = flyerWaktu || kajian.waktu;
-      if (offset === 0 && isKajianPassedToday(effectiveWaktu)) continue;
-      const mins = getStartMinutes(effectiveWaktu);
-      const hh = mins < 1440 ? Math.floor(mins / 60) : 23;
-      const mm = mins < 1440 ? mins % 60 : 59;
-      return new Date(date.getFullYear(), date.getMonth(), date.getDate(), hh, mm, 0, 0).getTime();
-    }
-  }
-
-  // 3. Fallback: taruh di akhir berdasarkan created_at terbaru
-  return 2e15 - new Date(flyer.created_at).getTime();
 }
 
 /** Cari kajian terdekat dalam 14 hari ke depan — memprioritaskan yang paling awal waktunya */
@@ -345,13 +300,7 @@ export default function BerandaScreen() {
 
   const [flyers, setFlyers] = useState<Flyer[]>([]);
   const sortedFlyers = useMemo(() => {
-    return [...flyers].sort((a, b) => {
-      const diff =
-        getFlyerSortTimestamp(a, allKajianList, flyers) -
-        getFlyerSortTimestamp(b, allKajianList, flyers);
-      if (diff !== 0) return diff;
-      return new Date(b.created_at).getTime() - new Date(a.created_at).getTime();
-    });
+    return sortFlyersBySchedule(flyers, allKajianList);
   }, [flyers, allKajianList]);
   const highlight = useMemo(() => findNearestKajian(allKajianList, flyers), [allKajianList, flyers]);
 

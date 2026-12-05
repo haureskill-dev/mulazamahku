@@ -65,17 +65,86 @@ function openWhatsApp(phone: string, text: string) {
   Linking.openURL(url).catch(() => {});
 }
 
-function findMatchingAdmin(lokasi?: string) {
-  if (!lokasi) return ADMIN_KAJIAN_CONTACTS[0];
-  const lower = lokasi.toLowerCase();
-  return (
-    ADMIN_KAJIAN_CONTACTS.find(
-      (c) =>
-        lower.includes(c.lokasi.toLowerCase()) ||
-        c.lokasi.toLowerCase().includes(lower) ||
-        lower.split(" ").some((w) => w.length > 3 && c.lokasi.toLowerCase().includes(w))
-    ) || ADMIN_KAJIAN_CONTACTS[0]
+const GENERIC_LOC_WORDS = new Set([
+  "masjid",
+  "rumah",
+  "blok",
+  "villa",
+  "perumahan",
+  "komplek",
+  "imam",
+  "kajian",
+  "di",
+  "al",
+  "an",
+  "as",
+  "ash",
+  "asy",
+  "rt",
+  "bu",
+  "r",
+]);
+
+function normalizeText(str: string): string {
+  return str
+    .toLowerCase()
+    .replace(/['’`\-·,.]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function findMatchingAdmin(lokasi?: string, kajian?: Kajian) {
+  // 1. Prioritaskan CP custom dari jadwal kajian jika ada
+  if (kajian?.cp_telepon) {
+    let phone = kajian.cp_telepon.replace(/\D/g, "");
+    if (phone.startsWith("0")) phone = "62" + phone.slice(1);
+    return {
+      nama: kajian.cp_nama || `Admin ${kajian.lokasi}`,
+      phone,
+      lokasi: kajian.lokasi,
+    };
+  }
+
+  const target = lokasi || kajian?.lokasi;
+  if (!target) return null;
+
+  const targetNorm = normalizeText(target);
+
+  // 2. Exact match lokasi
+  const exact = ADMIN_KAJIAN_CONTACTS.find(
+    (c) => normalizeText(c.lokasi) === targetNorm
   );
+  if (exact) return exact;
+
+  // 3. Partial full-string containment
+  const partial = ADMIN_KAJIAN_CONTACTS.find((c) => {
+    const cNorm = normalizeText(c.lokasi);
+    return targetNorm.includes(cNorm) || cNorm.includes(targetNorm);
+  });
+  if (partial) return partial;
+
+  // 4. Keyword match yang spesifik (abaikan kata generik seperti "masjid", "imam", "rumah")
+  const targetTokens = targetNorm
+    .split(" ")
+    .filter((w) => w.length >= 3 && !GENERIC_LOC_WORDS.has(w));
+
+  let bestContact = null;
+  let bestScore = 0;
+
+  for (const c of ADMIN_KAJIAN_CONTACTS) {
+    const cTokens = normalizeText(c.lokasi)
+      .split(" ")
+      .filter((w) => w.length >= 3 && !GENERIC_LOC_WORDS.has(w));
+    const matches = targetTokens.filter((tw) =>
+      cTokens.some((cw) => cw === tw || cw.includes(tw) || tw.includes(cw))
+    );
+    if (matches.length > bestScore) {
+      bestScore = matches.length;
+      bestContact = c;
+    }
+  }
+
+  return bestScore > 0 ? bestContact : null;
 }
 
 export function MulazamahChatbotModal({
@@ -125,19 +194,28 @@ export function MulazamahChatbotModal({
       );
 
       if (matchedKajian) {
-        const cpPhone = matchedKajian.cp_telepon || findMatchingAdmin(matchedKajian.lokasi).phone;
-        const cpName = matchedKajian.cp_nama || findMatchingAdmin(matchedKajian.lokasi).nama;
+        const cp = findMatchingAdmin(matchedKajian.lokasi, matchedKajian);
+        if (cp) {
+          return {
+            id: `${Date.now()}-bot`,
+            sender: "bot",
+            text: `Kontak Admin untuk kajian ${matchedKajian.judul} (${matchedKajian.lokasi}):\n• ${cp.nama} (+${cp.phone})`,
+            actions: [
+              {
+                label: `Chat WA ${cp.nama}`,
+                type: "wa",
+                phone: cp.phone,
+                waText: `Assalamu'alaikum ${cp.nama}, saya ingin bertanya mengenai kajian ${matchedKajian.judul} di ${matchedKajian.lokasi}.`,
+              },
+            ],
+          };
+        }
         return {
           id: `${Date.now()}-bot`,
           sender: "bot",
-          text: `Kontak Admin untuk kajian ${matchedKajian.judul} (${matchedKajian.lokasi}):\n• ${cpName} (+${cpPhone})`,
+          text: `Kontak admin khusus untuk lokasi ${matchedKajian.lokasi} belum terdaftar. Silakan buka halaman detail kajian atau hubungi salah satu admin di daftar berikut.`,
           actions: [
-            {
-              label: `Chat WA ${cpName}`,
-              type: "wa",
-              phone: cpPhone,
-              waText: `Assalamu'alaikum ${cpName}, saya ingin bertanya mengenai kajian ${matchedKajian.judul} di ${matchedKajian.lokasi}.`,
-            },
+            { label: "Buka Detail Kajian", type: "kajian", kajianId: matchedKajian.id },
           ],
         };
       }
@@ -187,7 +265,18 @@ export function MulazamahChatbotModal({
       }
       const prog = await ProgressService.get(highlight.id);
       const tgl = prog.tanggal_kajian && parseDateStr(prog.tanggal_kajian);
-      const cp = findMatchingAdmin(highlight.lokasi);
+      const cp = findMatchingAdmin(highlight.lokasi, highlight);
+      const actions: ChatAction[] = [
+        { label: "Buka Detail Kajian", type: "kajian", kajianId: highlight.id },
+      ];
+      if (cp) {
+        actions.push({
+          label: `Tanya Admin (${cp.nama})`,
+          type: "wa",
+          phone: cp.phone,
+          waText: `Assalamu'alaikum ${cp.nama}, izin bertanya tentang materi kajian ${highlight.judul}.`,
+        });
+      }
       return {
         id: `${Date.now()}-bot`,
         sender: "bot",
@@ -197,15 +286,7 @@ export function MulazamahChatbotModal({
           `• Jadwal: ${highlight.hari} (${highlight.waktu})\n` +
           (tgl ? `• Untuk tanggal: ${formatMasehi(tgl)}\n` : "") +
           `• Materi sampai: ${prog.progress?.trim() || "Belum ada catatan materi dari pengajar."}`,
-        actions: [
-          { label: "Buka Detail Kajian", type: "kajian", kajianId: highlight.id },
-          {
-            label: `Tanya Admin (${cp.nama})`,
-            type: "wa",
-            phone: highlight.cp_telepon || cp.phone,
-            waText: `Assalamu'alaikum, izin bertanya tentang materi kajian ${highlight.judul}.`,
-          },
-        ],
+        actions,
       };
     }
 
@@ -241,7 +322,18 @@ export function MulazamahChatbotModal({
           text: "Belum ada kajian terdekat yang terjadwal.",
         };
       }
-      const cp = findMatchingAdmin(highlight.lokasi);
+      const cp = findMatchingAdmin(highlight.lokasi, highlight);
+      const actions: ChatAction[] = [
+        { label: "Buka Detail Kajian", type: "kajian", kajianId: highlight.id },
+      ];
+      if (cp) {
+        actions.push({
+          label: `WA Admin (${cp.nama})`,
+          type: "wa",
+          phone: cp.phone,
+          waText: `Assalamu'alaikum ${cp.nama}, saya ingin bertanya tentang kajian terdekat ${highlight.judul}.`,
+        });
+      }
       return {
         id: `${Date.now()}-bot`,
         sender: "bot",
@@ -251,15 +343,7 @@ export function MulazamahChatbotModal({
           `• Hari & Waktu: ${highlight.hari} · ${highlight.waktu}\n` +
           `• Lokasi: ${highlight.lokasi}\n` +
           `• Pengajar: ${highlight.ustadz}`,
-        actions: [
-          { label: "Buka Detail Kajian", type: "kajian", kajianId: highlight.id },
-          {
-            label: `WA Admin (${cp.nama})`,
-            type: "wa",
-            phone: highlight.cp_telepon || cp.phone,
-            waText: `Assalamu'alaikum, saya ingin bertanya tentang kajian terdekat ${highlight.judul}.`,
-          },
-        ],
+        actions,
       };
     }
 
@@ -371,24 +455,33 @@ export function MulazamahChatbotModal({
 
     if (matchingKajian.length > 0) {
       const first = matchingKajian[0];
-      const cp = findMatchingAdmin(first.lokasi);
+      const cp = findMatchingAdmin(first.lokasi, first);
       const list = matchingKajian
         .slice(0, 4)
-        .map((k) => `• ${k.judul}\n  ${k.hari} · ${k.waktu}\n  Lokasi: ${k.lokasi}`)
+        .map((k) => {
+          const kCp = findMatchingAdmin(k.lokasi, k);
+          return (
+            `• ${k.judul}\n  ${k.hari} · ${k.waktu}\n  Lokasi: ${k.lokasi}` +
+            (kCp ? `\n  CP Admin: ${kCp.nama} (+${kCp.phone})` : "")
+          );
+        })
         .join("\n\n");
+      const actions: ChatAction[] = [
+        { label: `Buka ${first.judul.slice(0, 18)}`, type: "kajian", kajianId: first.id },
+      ];
+      if (cp) {
+        actions.push({
+          label: `WA Admin (${cp.nama})`,
+          type: "wa",
+          phone: cp.phone,
+          waText: `Assalamu'alaikum ${cp.nama}, saya ingin bertanya tentang kajian ${first.judul}: "${rawQuery}"`,
+        });
+      }
       return {
         id: `${Date.now()}-bot`,
         sender: "bot",
         text: `Saya menemukan kajian yang sesuai:\n\n${list}`,
-        actions: [
-          { label: `Buka ${first.judul.slice(0, 18)}`, type: "kajian", kajianId: first.id },
-          {
-            label: `WA Admin (${cp.nama})`,
-            type: "wa",
-            phone: first.cp_telepon || cp.phone,
-            waText: `Assalamu'alaikum ${cp.nama}, saya ingin bertanya tentang kajian ${first.judul}: "${rawQuery}"`,
-          },
-        ],
+        actions,
       };
     }
 

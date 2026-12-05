@@ -24,6 +24,7 @@ import { useColors } from "@/hooks/useColors";
 import { StorageService } from "@/services/storage";
 import { UserProfile, UserRole } from "@/types";
 import { supabase } from "@/services/supabase";
+import { CinematicLandingPage } from "@/components/CinematicLandingPage";
 import * as WebBrowser from "expo-web-browser";
 import * as Linking from "expo-linking";
 
@@ -422,6 +423,11 @@ export default function LoginScreen() {
     );
   }
 
+  // ── Cinematic Scroll-Down Landing Page ─────────────────────
+  if (showLanding) {
+    return <CinematicLandingPage onEnter={() => setShowLanding(false)} />;
+  }
+
   return (
     <KeyboardAvoidingView
       style={{ flex: 1 }}
@@ -455,213 +461,9 @@ export default function LoginScreen() {
         </View>
 
         {/* ════════════════════════════════════════════════════════════════
-            LANDING PAGE — KLIP BERTAHAP (MORPHING STORY CLIPS)
+            STEP 1 — PILIH PERAN
             ════════════════════════════════════════════════════════════════ */}
-        {showLanding ? (
-          <View style={{ width: "100%", maxWidth: 640, alignSelf: "center" }}>
-            <LinearGradient
-              colors={colors.isDark ? ["#0D152B", "#1E2F5D"] : ["#14203B", "#2B4073"]}
-              start={{ x: 0, y: 0 }}
-              end={{ x: 1, y: 1 }}
-              style={styles.heroCard}
-            >
-              {/* Cahaya latar belakang yang bergerak halus (morph glow) */}
-              <Animated.View
-                pointerEvents="none"
-                style={[
-                  styles.heroGlowOrb,
-                  {
-                    opacity: orbAnim.interpolate({ inputRange: [0, 1], outputRange: [0.14, 0.28] }),
-                    transform: [
-                      { scale: orbAnim.interpolate({ inputRange: [0, 1], outputRange: [0.9, 1.2] }) },
-                      { translateY: orbAnim.interpolate({ inputRange: [0, 1], outputRange: [-10, 12] }) },
-                    ],
-                  },
-                ]}
-              />
-
-              {/* Baris Atas: Indikator Klip & Tombol Lewati */}
-              <View style={styles.clipTopRow}>
-                <Text style={styles.clipStepText}>
-                  Klip {activeMutiaraIdx + 1} dari {LANDING_CLIPS.length}
-                </Text>
-                <Pressable
-                  onPress={() => {
-                    if (Platform.OS !== "web") Haptics.selectionAsync();
-                    setShowLanding(false);
-                  }}
-                  hitSlop={8}
-                  style={({ pressed }) => [styles.clipSkipBtn, { opacity: pressed ? 0.75 : 1 }]}
-                >
-                  <Text style={styles.clipSkipText}>Lewati</Text>
-                  <Feather name="chevrons-right" size={13} color="#F5E6A3" />
-                </Pressable>
-              </View>
-
-              {/* Progress Bar 6 Klip (bisa diklik untuk lompat klip) */}
-              <View style={styles.clipProgressRow}>
-                {LANDING_CLIPS.map((_, i) => {
-                  const isDone = i <= activeMutiaraIdx;
-                  const isCurrent = i === activeMutiaraIdx;
-                  return (
-                    <Pressable
-                      key={i}
-                      onPress={() => morphToIndex(i)}
-                      hitSlop={6}
-                      style={[
-                        styles.clipProgressBar,
-                        {
-                          backgroundColor: isCurrent
-                            ? "#E8C766"
-                            : isDone
-                            ? "rgba(232,199,102,0.55)"
-                            : "rgba(255,255,255,0.18)",
-                        },
-                      ]}
-                    />
-                  );
-                })}
-              </View>
-
-              {/* Isi Klip Aktif dengan Animasi Morph Smooth */}
-              <Animated.View
-                style={{
-                  width: "100%",
-                  alignItems: "center",
-                  opacity: morphAnim,
-                  transform: [
-                    {
-                      scale: morphAnim.interpolate({
-                        inputRange: [0, 1],
-                        outputRange: [0.94, 1],
-                      }),
-                    },
-                    {
-                      translateY: morphAnim.interpolate({
-                        inputRange: [0, 1],
-                        outputRange: [16, 0],
-                      }),
-                    },
-                  ],
-                }}
-              >
-                <View style={styles.heroBadge}>
-                  <Text style={styles.heroBadgeText}>
-                    {LANDING_CLIPS[activeMutiaraIdx].badge}
-                  </Text>
-                </View>
-
-                {/* Pertanyaan Relevan / Narasi Pembuka Klip */}
-                <Text style={styles.clipQuestionText}>
-                  {LANDING_CLIPS[activeMutiaraIdx].question}
-                </Text>
-
-                {/* Kartu-kartu Kalam Ulama pada Klip Ini */}
-                <View style={{ width: "100%", gap: 14, marginBottom: 22 }}>
-                  {LANDING_CLIPS[activeMutiaraIdx].items.map((item, idx) => (
-                    <View key={idx} style={styles.clipQuoteCard}>
-                      {item.arabic && (
-                        <Text style={styles.clipQuoteArabic}>{item.arabic}</Text>
-                      )}
-                      {item.text && (
-                        <Text style={styles.clipQuoteText}>{item.text}</Text>
-                      )}
-                      {item.source && (
-                        <Text style={styles.clipQuoteSource}>— {item.source}</Text>
-                      )}
-                    </View>
-                  ))}
-                </View>
-
-                {/* Tombol Navigasi Klip / Komitmen Akhir */}
-                {!LANDING_CLIPS[activeMutiaraIdx].isFinal ? (
-                  <View style={styles.clipNavRow}>
-                    {activeMutiaraIdx > 0 && (
-                      <Pressable
-                        onPress={() => {
-                          if (Platform.OS !== "web") Haptics.selectionAsync();
-                          morphToIndex(activeMutiaraIdx - 1);
-                        }}
-                        style={({ pressed }) => [
-                          styles.clipPrevBtn,
-                          { opacity: pressed ? 0.8 : 1 },
-                        ]}
-                      >
-                        <Feather name="arrow-left" size={16} color="#F5E6A3" />
-                      </Pressable>
-                    )}
-                    <Pressable
-                      onPress={() => {
-                        if (Platform.OS !== "web") Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-                        morphToIndex(activeMutiaraIdx + 1);
-                      }}
-                      style={({ pressed }) => [
-                        styles.heroCtaBtn,
-                        { flex: 1, opacity: pressed ? 0.9 : 1, transform: [{ scale: pressed ? 0.98 : 1 }] },
-                      ]}
-                    >
-                      <Text style={styles.heroCtaText}>
-                        {LANDING_CLIPS[activeMutiaraIdx].nextLabel || "Lanjut"}
-                      </Text>
-                      <Feather name="arrow-right" size={17} color="#1A2744" />
-                    </Pressable>
-                  </View>
-                ) : (
-                  <View style={{ width: "100%", gap: 10 }}>
-                    <Pressable
-                      onPress={() => {
-                        if (Platform.OS !== "web") Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-                        setShowLanding(false);
-                      }}
-                      style={({ pressed }) => [
-                        styles.heroCtaBtn,
-                        {
-                          paddingVertical: 15,
-                          opacity: pressed ? 0.92 : 1,
-                          transform: [{ scale: pressed ? 0.98 : 1 }],
-                        },
-                      ]}
-                    >
-                      <Text style={[styles.heroCtaText, { textAlign: "center", flex: 1 }]}>
-                        Insyaallah Siap Membersamai Guru dalam Menuntut Ilmu
-                      </Text>
-                      <Feather name="arrow-right" size={18} color="#1A2744" />
-                    </Pressable>
-
-                    <View style={styles.clipNavRow}>
-                      <Pressable
-                        onPress={() => {
-                          if (Platform.OS !== "web") Haptics.selectionAsync();
-                          morphToIndex(activeMutiaraIdx - 1);
-                        }}
-                        style={({ pressed }) => [
-                          styles.clipPrevBtn,
-                          { opacity: pressed ? 0.8 : 1 },
-                        ]}
-                      >
-                        <Feather name="arrow-left" size={16} color="#F5E6A3" />
-                      </Pressable>
-                      <Pressable
-                        onPress={() => {
-                          if (Platform.OS !== "web") Haptics.selectionAsync();
-                          setShowLanding(false);
-                        }}
-                        style={({ pressed }) => [
-                          styles.clipSecondaryCta,
-                          { flex: 1, opacity: pressed ? 0.85 : 1 },
-                        ]}
-                      >
-                        <Text style={styles.clipSecondaryCtaText}>
-                          Masuk ke Aplikasi Mulazamahku
-                        </Text>
-                      </Pressable>
-                    </View>
-                  </View>
-                )}
-              </Animated.View>
-            </LinearGradient>
-          </View>
-        ) : !selectedRole && !isDevGate ? (
+        {!selectedRole && !isDevGate ? (
           <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
             <Pressable
               onPress={() => setShowLanding(true)}
