@@ -105,7 +105,8 @@ function ClassicTabLayout() {
           borderTopColor: colors.border,
           elevation: 0,
           paddingBottom: isWeb ? 8 : safeAreaInsets.bottom,
-          ...(isWeb ? { height: 60 } : {}),
+          paddingTop: isWeb ? 6 : 4,
+          ...(isWeb ? { height: 68 } : {}),
         },
         tabBarBackground: () =>
           isIOS ? (
@@ -172,33 +173,34 @@ function ClassicTabLayout() {
       <Tabs.Screen
         name="index"
         options={{
-          title: isOddTabs ? "" : "Beranda",
-          tabBarShowLabel: !isOddTabs,
-          tabBarLabel: isOddTabs ? () => null : "Beranda",
+          title: "Beranda",
+          tabBarShowLabel: true,
+          tabBarLabel: "Beranda",
           tabBarIcon: ({ color, focused }) => {
             if (isIOS && SymbolViewComponent) {
               return <SymbolViewComponent name="house" tintColor={color} size={24} />;
             }
-            
+
             if (isOddTabs) {
               return (
                 <View
                   style={{
-                    backgroundColor: colors.primary,
-                    width: 56,
-                    height: 56,
-                    borderRadius: 28,
+                    backgroundColor: focused ? colors.primary : colors.secondary,
+                    width: 40,
+                    height: 40,
+                    borderRadius: 20,
                     justifyContent: "center",
                     alignItems: "center",
-                    marginBottom: 32,
+                    marginTop: -6,
+                    marginBottom: 2,
                     shadowColor: colors.primary,
-                    shadowOffset: { width: 0, height: 4 },
-                    shadowOpacity: 0.3,
-                    shadowRadius: 8,
-                    elevation: 5,
+                    shadowOffset: { width: 0, height: 3 },
+                    shadowOpacity: 0.28,
+                    shadowRadius: 6,
+                    elevation: 4,
                   }}
                 >
-                  <Feather name="home" size={24} color="#FFFFFF" />
+                  <Feather name="home" size={20} color="#FFFFFF" />
                 </View>
               );
             }

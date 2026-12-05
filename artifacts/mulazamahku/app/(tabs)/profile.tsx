@@ -140,6 +140,9 @@ export default function ProfileScreen() {
     setLoadingUsers(true);
     setUsersError(null);
     try {
+      // Coba RPC gabungan lengkap (auth.users + user_logs) jika sudah dipasang di Supabase
+      const rpcRes = await supabase.rpc("get_all_registered_users");
+
       const [logsRes, tokensRes, faedahRes, kajianRes] = await Promise.all([
         supabase
           .from("user_logs")
@@ -195,6 +198,23 @@ export default function ProfileScreen() {
           }
         }
       };
+
+      if (!rpcRes.error && Array.isArray(rpcRes.data)) {
+        for (const row of rpcRes.data as any[]) {
+          const cleanEmail = (row.email || "").trim().toLowerCase();
+          const cleanName = (row.nama || "").trim() || "-";
+          const key = cleanEmail || `name:${cleanName.toLowerCase()}`;
+          map.set(key, {
+            key,
+            nama: cleanName,
+            email: cleanEmail || "-",
+            platform: row.platform || "google",
+            lastLogin: row.last_login || "",
+            count: Number(row.login_count) || 1,
+            isValid: isValidRealEmail(cleanEmail),
+          });
+        }
+      }
 
       if (!logsRes.error && logsRes.data) {
         for (const row of logsRes.data as any[]) {
