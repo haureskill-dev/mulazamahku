@@ -434,7 +434,12 @@ export function FullCalendarModal({
                       styles.eventCard,
                       {
                         backgroundColor: colors.card,
-                        borderColor: evt.batal ? batalBorder : colors.border,
+                        borderColor: evt.batal
+                          ? batalBorder
+                          : evt.hasFlyer
+                          ? colors.gold
+                          : colors.border,
+                        borderWidth: evt.hasFlyer && !evt.batal ? 1.5 : 1,
                         opacity: pressed ? 0.85 : 1,
                       },
                     ]}
@@ -465,9 +470,11 @@ export function FullCalendarModal({
                         </Text>
                       </View>
 
-                      {evt.isRescheduled && !evt.batal && (
+                      {evt.hasFlyer && !evt.batal && (
                         <View style={styles.rescheduleBadge}>
-                          <Text style={[styles.rescheduleText, { color: colors.gold }]}>📌 Jadwal Diperbarui</Text>
+                          <Text style={[styles.rescheduleText, { color: colors.gold }]}>
+                            {evt.isRescheduled ? "✦ Info Flyer · Jadwal Diperbarui" : "✦ Info Flyer"}
+                          </Text>
                         </View>
                       )}
 

@@ -356,7 +356,7 @@ export function MulazamahChatbotModal({
         now.getDate() + (isBesok ? 1 : 0)
       );
       const targetStr = toDateStr(targetDate);
-      const events = allKajianList.filter((k) => isKajianOnDate(k, targetDate, flyers));
+      const events = allKajianList.filter((k) => isKajianOnDate(k, targetDate, flyers, allKajianList));
       const labelHari = isBesok ? "Besok" : "Hari Ini";
 
       if (events.length === 0) {

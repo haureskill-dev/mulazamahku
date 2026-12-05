@@ -30,6 +30,7 @@ import { scheduleAllKajianReminders } from "@/services/notificationService";
 import { WebNotificationService } from "@/services/webNotificationService";
 import { DUMMY_KAJIAN } from "@/services/dummyData";
 import { sortFlyersBySchedule } from "@/utils/kajianSchedule";
+import { resolveKajianForFlyer } from "@/utils/flyerMatcher";
 import { Flyer, Kajian } from "@/types";
 
 const { width: SCREEN_WIDTH } = Dimensions.get("window");
@@ -350,7 +351,10 @@ export default function FlyerScreen() {
         <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start" }}>
           <View style={{ flex: 1, alignItems: "flex-start" }}>
             <Text style={[styles.cardTitle, { color: colors.foreground, textAlign: "left" }]}>
-              {getKajianTitle(item.kajian_id)}
+              {(() => {
+                const resolved = resolveKajianForFlyer(item, allKajianList);
+                return resolved ? `${resolved.judul} (${resolved.hari})` : getKajianTitle(item.kajian_id);
+              })()}
             </Text>
             {item.keterangan ? (
               <Pressable

@@ -35,7 +35,11 @@ import { FullCalendarModal } from "@/components/FullCalendarModal";
 import { FloatingScrollParchment } from "@/components/FloatingScrollParchment";
 import { MulazamahChatbotModal } from "@/components/MulazamahChatbotModal";
 import { formatHijri, formatMasehi } from "@/utils/dates";
-import { sortFlyersBySchedule } from "@/utils/kajianSchedule";
+import {
+  sortFlyersBySchedule,
+  isKajianOnDate,
+  extractTimeFromFlyer,
+} from "@/utils/kajianSchedule";
 import {
   DAYS_ORDER,
   JS_DAY_TO_HARI,
@@ -45,6 +49,8 @@ import {
   buildActiveFlyerMapForDay,
   getUpcomingConfirmedFlyers,
   isTimePassedToday,
+  resolveKajianForFlyer,
+  extractTimeSnippetFromText,
 } from "@/utils/flyerMatcher";
 import { WebNotificationService } from "@/services/webNotificationService";
 import { setThemeMode } from "@/services/themeStore";
@@ -74,39 +80,8 @@ function shortPekan(pekanStr: string): string {
   return pekanStr.replace(/Pekan\s*/gi, "P");
 }
 
-/** Cek apakah kajian aktif pada tanggal tertentu (cocok hari + pekan) */
-function isKajianOnDate(kajian: Kajian, date: Date, flyers: Flyer[] = []): boolean {
-  // Termasuk status 'akan_datang' agar kajian yang belum rutin tetap ditampilkan
-  if ((kajian.status as string) === "nonaktif" || kajian.status === "selesai") return false;
-
-  // Cek apakah ada flyer (reschedule) yang tanggal berlakunya cocok dengan date ini
-  const dateStr = date.getFullYear() + "-" + String(date.getMonth() + 1).padStart(2, "0") + "-" + String(date.getDate()).padStart(2, "0");
-  const hasReschedule = flyers.some(f => f.kajian_id === kajian.id && f.tanggal_berlaku?.slice(0, 10) === dateStr);
-  if (hasReschedule) return true;
-
-  const dayName = JS_DAY_TO_HARI[date.getDay()];
-  const kajianDay = extractDayName(kajian.hari);
-  if (kajianDay !== dayName) return false;
-
-  const pekanNums = parsePekanNumbers(kajian.hari);
-  if (pekanNums.length === 1 && pekanNums[0] === 0) return true;
-  const weekNum = Math.ceil(date.getDate() / 7);
-  return pekanNums.includes(weekNum);
-}
-
 function isKajianPassedToday(waktu: string): boolean {
   return isTimePassedToday(waktu);
-}
-
-/** Ambil waktu mulai dari flyer keterangan jika ada (misal: "08.30 - 09.30 WIB") */
-function extractTimeFromFlyer(kajian: Kajian, date: Date, flyers: Flyer[]): string | null {
-  const dateStr = date.getFullYear() + "-" + String(date.getMonth() + 1).padStart(2, "0") + "-" + String(date.getDate()).padStart(2, "0");
-  const matchingFlyer = flyers.find(f => f.kajian_id === kajian.id && f.tanggal_berlaku?.slice(0, 10) === dateStr);
-  if (matchingFlyer?.keterangan) {
-    const timeMatch = matchingFlyer.keterangan.match(/(\d{2})[.:]\s*(\d{2})/);
-    if (timeMatch) return matchingFlyer.keterangan;
-  }
-  return null;
 }
 
 /** Ambil jam mulai numerik dari string waktu untuk pengurutan */
@@ -133,9 +108,9 @@ function findNearestKajian(allKajian: Kajian[], flyers: Flyer[] = [], batalList:
     const candidates: { kajian: Kajian; effectiveWaktu: string; startMinutes: number }[] = [];
 
     for (const k of allKajian) {
-      if (!isKajianOnDate(k, date, flyers)) continue;
+      if (!isKajianOnDate(k, date, flyers, allKajian)) continue;
 
-      const flyerWaktu = extractTimeFromFlyer(k, date, flyers);
+      const flyerWaktu = extractTimeFromFlyer(k, date, flyers, allKajian);
       const effectiveWaktu = flyerWaktu || k.waktu;
       const startMinutes = getStartMinutes(effectiveWaktu);
 
@@ -293,39 +268,20 @@ export default function BerandaScreen() {
     }
   }, [flyers, allKajianList, batalList, user?.role]);
 
-  // Cek apakah highlight punya flyer reschedule hari ini/besok untuk menampilkan waktu yang benar
+  // Cek apakah highlight punya flyer aktif terbaru untuk menampilkan waktu yang akurat
   const highlightEffectiveInfo = useMemo(() => {
     if (!highlight) return null;
-    // Cari tanggal kapan kajian ini dijadwalkan terdekat
-    const now = new Date();
-    for (let offset = 0; offset < 14; offset++) {
-      const date = new Date(now.getFullYear(), now.getMonth(), now.getDate() + offset);
-      if (isKajianOnDate(highlight, date, flyers)) {
-        if (offset === 0 && isKajianPassedToday(highlight.waktu)) {
-          // Cek flyer time juga
-          const flyerWaktu = extractTimeFromFlyer(highlight, date, flyers);
-          if (flyerWaktu && !isKajianPassedToday(flyerWaktu)) {
-            // Flyer time belum lewat
-          } else {
-            continue;
-          }
-        }
-        const dateStr = date.getFullYear() + "-" + String(date.getMonth() + 1).padStart(2, "0") + "-" + String(date.getDate()).padStart(2, "0");
-        const matchingFlyer = flyers.find(f => f.kajian_id === highlight.id && f.tanggal_berlaku === dateStr);
-        if (matchingFlyer?.keterangan) {
-          // Parse waktu dan lokasi dari keterangan
-          const waktuMatch = matchingFlyer.keterangan.match(/(\d{2}[.:]\s*\d{2}\s*-\s*\d{2}[.:]\s*\d{2}\s*(?:WIB)?)/i);
-          return {
-            waktu: waktuMatch ? waktuMatch[1].trim() : null,
-            keterangan: matchingFlyer.keterangan,
-            isRescheduled: true,
-          };
-        }
-        return null;
-      }
+    const confirmed = getUpcomingConfirmedFlyers(flyers, allKajianList, batalList, 30);
+    const matched = confirmed.find((ev) => ev.kajian?.id === highlight.id && !ev.batalInfo);
+    if (matched) {
+      return {
+        waktu: extractTimeSnippetFromText(matched.flyer.keterangan) || null,
+        keterangan: matched.flyer.keterangan || "",
+        isRescheduled: true,
+      };
     }
     return null;
-  }, [highlight, flyers, allKajianList]);
+  }, [highlight, flyers, allKajianList, batalList]);
 
 
   const fetchFlyers = useCallback(async () => {
@@ -1145,7 +1101,7 @@ export default function BerandaScreen() {
                       />
                       <View style={{ padding: 12 }}>
                         <Text style={{ fontSize: 14, fontFamily: "Inter_700Bold", color: colors.foreground, marginBottom: 2 }}>
-                          {getKajianTitle(f.kajian_id)}
+                          {resolveKajianForFlyer(f, allKajianList)?.judul || getKajianTitle(f.kajian_id)}
                         </Text>
                         {f.keterangan ? (
                           <Text style={{ fontSize: 12, fontFamily: "Inter_400Regular", color: colors.mutedForeground, marginBottom: 4 }} numberOfLines={2}>
