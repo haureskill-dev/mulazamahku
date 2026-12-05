@@ -105,10 +105,122 @@ function isKajianOnDate(kajian: Kajian, date: Date, flyers: Flyer[] = []): boole
   const kajianDay = extractDayName(kajian.hari);
   if (kajianDay !== dayName) return false;
 
-  const pekanMatch = kajian.hari.match(/pekan\s*([\d\s&,]+)/i);
-  if (!pekanMatch) return true;
+  const pekanNums = parsePekanNumbers(kajian.hari);
+  if (pekanNums.length === 1 && pekanNums[0] === 0) return true;
   const weekNum = Math.ceil(date.getDate() / 7);
-  return pekanMatch[1].includes(String(weekNum));
+  return pekanNums.includes(weekNum);
+}
+
+const FLYER_MATCH_STOPWORDS = new Set([
+  "masjid", "rumah", "kajian", "rutin", "muslimah", "akhwat", "umum",
+  "ustadzah", "rubeya", "litiloly", "ummu", "abdillah", "hafidzahallah",
+  "dan", "yang", "untuk", "dari", "dengan", "pada", "hari", "pekan",
+  "wib", "selesai", "cilegon", "serang", "banten", "perum", "blok",
+  "jalan", "ibu", "vph", "villa", "permata", "hijau", "kitab", "ilmi",
+  "ahad", "senin", "selasa", "rabu", "kamis", "jumat", "sabtu", "imam",
+]);
+
+function extractMatchTokens(text: string): string[] {
+  return (text || "")
+    .toLowerCase()
+    .replace(/[^a-z0-9\s]/g, " ")
+    .split(/\s+/)
+    .filter((t) => t.length >= 3 && !FLYER_MATCH_STOPWORDS.has(t));
+}
+
+function extractTimeSnippetFromText(text?: string | null): string | null {
+  if (!text) return null;
+  const m = text.match(/(\d{1,2}[.:]\d{2}(?:\s*(?:-|s\/?d\.?|sampai|hingga)\s*\d{1,2}[.:]\d{2})?)/i);
+  return m ? m[1] : null;
+}
+
+/**
+ * Petakan flyer aktif yang jatuh pada `day` (>= todayStr & belum lewat) ke kajian yang tepat di `items`.
+ * 1) Utamakan kecocokan langsung `f.kajian_id === k.id` pada hari yang sama.
+ * 2) Jika `f.kajian_id` menunjuk kajian di hari lain (mis. salah pilih saat upload flyer),
+ *    cocokkan otomatis berdasarkan lokasi, judul, & jam di keterangan flyer pada hari `day`.
+ */
+function buildActiveFlyerMapForDay(
+  day: string,
+  items: Kajian[],
+  flyers: Flyer[],
+  batalIds: Set<string>,
+  todayStr: string
+): Record<string, Flyer> {
+  const result: Record<string, Flyer> = {};
+  const activeItems = items.filter((k) => !batalIds.has(k.id));
+  if (activeItems.length === 0) return result;
+
+  const dayFlyers = flyers.filter((f) => {
+    if (!f.tanggal_berlaku) return false;
+    const datePart = f.tanggal_berlaku.slice(0, 10);
+    if (datePart < todayStr) return false;
+    const parts = datePart.split("-").map(Number);
+    if (parts.length !== 3 || parts.some(Number.isNaN)) return false;
+    const fDate = new Date(parts[0], parts[1] - 1, parts[2]);
+    return JS_DAY_TO_HARI[fDate.getDay()] === day;
+  });
+
+  const unmatchedFlyers: Flyer[] = [];
+
+  // Tahap 1: Kecocokan langsung kajian_id pada hari yang sama
+  for (const f of dayFlyers) {
+    const directKajian = activeItems.find((k) => k.id === f.kajian_id);
+    if (directKajian) {
+      const datePart = f.tanggal_berlaku!.slice(0, 10);
+      const effWaktu = extractTimeSnippetFromText(f.keterangan) || directKajian.waktu;
+      if (datePart === todayStr && isKajianPassedToday(effWaktu)) continue;
+      if (!result[directKajian.id]) result[directKajian.id] = f;
+    } else {
+      unmatchedFlyers.push(f);
+    }
+  }
+
+  // Tahap 2: Fallback cerdas untuk flyer yang jatuh pada `day` tapi kajian_id-nya tercatat di hari lain
+  for (const f of unmatchedFlyers) {
+    if (!f.keterangan) continue;
+    const datePart = f.tanggal_berlaku!.slice(0, 10);
+    const flyerTime = extractTimeSnippetFromText(f.keterangan);
+    if (datePart === todayStr && flyerTime && isKajianPassedToday(flyerTime)) continue;
+
+    const flyerWords = new Set(
+      f.keterangan
+        .toLowerCase()
+        .replace(/[^a-z0-9\s]/g, " ")
+        .split(/\s+/)
+        .filter(Boolean)
+    );
+    const flyerStartMin = flyerTime ? parseStartMinutes(flyerTime) : 9999;
+
+    let bestKajian: Kajian | null = null;
+    let bestScore = 0;
+
+    for (const k of activeItems) {
+      if (result[k.id]) continue;
+      let score = 0;
+      for (const tok of extractMatchTokens(k.lokasi)) {
+        if (flyerWords.has(tok)) score += 3;
+      }
+      for (const tok of extractMatchTokens(k.judul)) {
+        if (flyerWords.has(tok)) score += 2;
+      }
+      if (flyerStartMin !== 9999 && parseStartMinutes(k.waktu) === flyerStartMin) {
+        score += 2;
+      }
+      if (score > bestScore) {
+        bestScore = score;
+        bestKajian = k;
+      }
+    }
+
+    if (bestKajian && bestScore >= 4) {
+      const effWaktu = flyerTime || bestKajian.waktu;
+      if (datePart === todayStr && isKajianPassedToday(effWaktu)) continue;
+      result[bestKajian.id] = f;
+    }
+  }
+
+  return result;
 }
 
 function isKajianPassedToday(waktu: string): boolean {
@@ -870,19 +982,9 @@ export default function BerandaScreen() {
                     <Text style={styles.bentoDayText}>{day}</Text>
                   </LinearGradient>
                   <View style={styles.bentoContent}>
-                    {items.map((kajian, idx) => {
-                      const isLast = idx === items.length - 1;
-                      // Cek apakah jadwal ini dibatalkan di masa depan terdekat
-                      const isBatal = batalList.some(b => {
-                        if (b.kajian_id !== kajian.id) return false;
-                        const today = new Date();
-                        today.setHours(0, 0, 0, 0);
-                        const bDate = new Date(b.tanggal);
-                        return bDate >= today;
-                      });
-
-                      // Stabilo HANYA jika kajian memiliki info flyer terupdate (tanggal_berlaku >= hari ini & belum lewat)
+                    {(() => {
                       const nowDate = new Date();
+                      const todayStart = new Date(nowDate.getFullYear(), nowDate.getMonth(), nowDate.getDate());
                       const todayStr =
                         nowDate.getFullYear() +
                         "-" +
@@ -901,23 +1003,26 @@ export default function BerandaScreen() {
                         "-" +
                         String(tomorrowDate.getDate()).padStart(2, "0");
 
-                      const activeFlyer = !isBatal
-                        ? flyers.find((f) => {
-                            if (f.kajian_id !== kajian.id || !f.tanggal_berlaku) return false;
-                            const datePart = f.tanggal_berlaku.slice(0, 10);
-                            if (datePart < todayStr) return false;
-                            // Pastikan tanggal_berlaku flyer memang jatuh pada hari kartu ini (mis. Kamis hanya jika flyernya hari Kamis)
-                            const parts = datePart.split("-").map(Number);
-                            if (parts.length !== 3 || parts.some(Number.isNaN)) return false;
-                            const fDate = new Date(parts[0], parts[1] - 1, parts[2]);
-                            if (JS_DAY_TO_HARI[fDate.getDay()] !== day) return false;
-                            if (datePart === todayStr) {
-                              const effWaktu = f.keterangan || kajian.waktu;
-                              if (isKajianPassedToday(effWaktu)) return false;
-                            }
-                            return true;
-                          })
-                        : undefined;
+                      const batalIds = new Set<string>();
+                      for (const b of batalList) {
+                        const bDate = new Date(b.tanggal);
+                        if (bDate >= todayStart) batalIds.add(b.kajian_id);
+                      }
+
+                      // Peta flyer aktif yang jatuh pada hari ini (cocok kajian_id atau fallback lokasi/judul di hari yg sama)
+                      const activeFlyerByKajianId = buildActiveFlyerMapForDay(
+                        day,
+                        items,
+                        flyers,
+                        batalIds,
+                        todayStr
+                      );
+
+                      return items.map((kajian, idx) => {
+                      const isLast = idx === items.length - 1;
+                      const isBatal = batalIds.has(kajian.id);
+
+                      const activeFlyer = activeFlyerByKajianId[kajian.id];
 
                       const isHighlighted = !!activeFlyer;
                       const activeFlyerDate = activeFlyer?.tanggal_berlaku?.slice(0, 10);
@@ -1056,7 +1161,8 @@ export default function BerandaScreen() {
                           )}
                         </Pressable>
                       );
-                    })}
+                    });
+                    })()}
                   </View>
                 </View>
               );

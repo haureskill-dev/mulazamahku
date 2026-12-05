@@ -274,7 +274,7 @@ export default function FlyerScreen() {
 
   const getKajianTitle = (id: string) => {
     const k = allKajianList.find((x) => x.id === id);
-    return k ? k.judul : id;
+    return k ? `${k.judul} (${k.hari})` : id;
   };
 
   const formatDate = (iso: string) => {
@@ -574,7 +574,7 @@ export default function FlyerScreen() {
                     >
                       <Text style={[styles.pickerItemText, { color: colors.foreground }]}>{k.judul}</Text>
                       <Text style={[styles.pickerItemSub, { color: colors.mutedForeground }]}>
-                        {k.hari} · {k.ustadz}
+                        {k.hari} · {k.lokasi}
                       </Text>
                     </Pressable>
                   ))}
