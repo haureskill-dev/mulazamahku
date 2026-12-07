@@ -52,8 +52,26 @@ export const KajianTambahanService = {
   },
 
   async create(kajian: Omit<KajianTambahan, "id" | "created_at">): Promise<{ success: boolean; error?: string }> {
-    const { error } = await supabase.from(TABLE_NAME).insert(kajian);
+    const { data, error } = await supabase.from(TABLE_NAME).insert(kajian).select("id").single();
     if (error) return { success: false, error: error.message };
+    // Best-effort mirror ke jadwal_kajian agar foreign key flyers/batal/rujukan selalu valid
+    if (data?.id) {
+      await supabase
+        .from("jadwal_kajian")
+        .upsert(
+          {
+            id: data.id,
+            judul: kajian.judul,
+            ustadz: kajian.ustadz,
+            waktu: kajian.waktu,
+            hari: kajian.hari,
+            lokasi: kajian.lokasi,
+            status: "aktif",
+          },
+          { onConflict: "id" }
+        )
+        .then(() => {});
+    }
     return { success: true };
   },
 
@@ -63,6 +81,21 @@ export const KajianTambahanService = {
       { onConflict: 'id' }
     );
     if (error) return { success: false, error: error.message };
+    await supabase
+      .from("jadwal_kajian")
+      .upsert(
+        {
+          id,
+          judul: kajian.judul,
+          ustadz: kajian.ustadz,
+          waktu: kajian.waktu,
+          hari: kajian.hari,
+          lokasi: kajian.lokasi,
+          status: "aktif",
+        },
+        { onConflict: "id" }
+      )
+      .then(() => {});
     return { success: true };
   },
 

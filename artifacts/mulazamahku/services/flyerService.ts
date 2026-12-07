@@ -3,6 +3,7 @@ import { supabase } from "./supabase";
 import { decode } from "base64-arraybuffer";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { Flyer } from "@/types";
+import { DUMMY_KAJIAN } from "./dummyData";
 import { sendPushToAllUsers } from "./pushTokenService";
 
 const BUCKET_NAME = "flyers";
@@ -177,13 +178,62 @@ async function resolveImageData(
 
 function formatSupabaseError(stage: string, message: string): string {
   const lower = (message || "").toLowerCase();
-  if (lower.includes("row-level security") || lower.includes("violates") || lower.includes("403")) {
+  if (lower.includes("foreign key")) {
+    return `[${stage}] ID kajian belum terdaftar di tabel jadwal_kajian (${message}). Silakan coba lagi atau jalankan fix_flyer_foreign_key.sql di Supabase SQL Editor.`;
+  }
+  if (lower.includes("row-level security") || lower.includes("403") || lower.includes("permission denied")) {
     return `[${stage}] Ditolak izin RLS Supabase (${message}). Jalankan file fix_flyer_authenticated_rls.sql di Supabase SQL Editor agar akun yang login Google juga diizinkan mengupload flyer.`;
   }
   if (lower.includes("invalid input syntax for type date") || lower.includes("out of range")) {
-    return `[${stage}] Format tanggal tidak valid (${message}). Gunakan tombol Pilih dari Kalender.`;
+    return `[${stage}] Format tanggal tidak valid (${message}). Gunakan format DD/MM/YYYY (mis. 08/12/2026) atau pilih dari kalender.`;
   }
   return `[${stage}] ${message}`;
+}
+
+/**
+ * Pastikan kajian_id (terutama kajian baru dari tabel kajian_tambahan) juga terdaftar di tabel
+ * induk `jadwal_kajian` agar constraint `flyers_kajian_id_fkey` tidak menolak insert/update flyer.
+ */
+async function ensureKajianExistsInParentTable(kajianId: string): Promise<void> {
+  if (!kajianId) return;
+  try {
+    const { data: existing } = await supabase
+      .from("jadwal_kajian")
+      .select("id")
+      .eq("id", kajianId)
+      .maybeSingle();
+
+    if (existing?.id) return;
+
+    // Cari detail kajian di kajian_tambahan dulu, lalu fallback ke DUMMY_KAJIAN
+    const { data: customRow } = await supabase
+      .from("kajian_tambahan")
+      .select("id, judul, ustadz, waktu, hari, lokasi")
+      .eq("id", kajianId)
+      .maybeSingle();
+
+    const dummyRow = DUMMY_KAJIAN.find((d) => d.id === kajianId);
+
+    const payload = {
+      id: kajianId,
+      judul: customRow?.judul || dummyRow?.judul || "Kajian Mulazamah",
+      ustadz: customRow?.ustadz || dummyRow?.ustadz || "Ustadzah Rubeya Litiloly, S.Kom.",
+      waktu: customRow?.waktu || dummyRow?.waktu || "-",
+      hari: customRow?.hari || dummyRow?.hari || "-",
+      lokasi: customRow?.lokasi || dummyRow?.lokasi || "-",
+      status: "aktif",
+    };
+
+    const { error } = await supabase
+      .from("jadwal_kajian")
+      .upsert(payload, { onConflict: "id" });
+
+    if (error) {
+      console.warn(LOG_PREFIX, "Gagal mirror kajian ke jadwal_kajian:", error.message);
+    }
+  } catch (e: any) {
+    console.warn(LOG_PREFIX, "Error ensureKajianExistsInParentTable:", e?.message);
+  }
 }
 
 /**
@@ -266,6 +316,9 @@ export const FlyerService = {
         tanggalBerlaku && /^\d{4}-\d{2}-\d{2}$/.test(tanggalBerlaku.trim())
           ? tanggalBerlaku.trim()
           : null;
+
+      // Pastikan kajian_id (termasuk kajian dari kajian_tambahan) terdaftar di tabel induk jadwal_kajian
+      await ensureKajianExistsInParentTable(kajianId);
 
       // Insert metadata ke database
       const { error: insertError } = await supabase.from(TABLE_NAME).insert({
@@ -371,6 +424,9 @@ export const FlyerService = {
           cleanupOldImage(oldRecord.image_url);
         }
       }
+
+      // Pastikan kajian_id terdaftar di tabel induk jadwal_kajian
+      await ensureKajianExistsInParentTable(kajianId);
 
       const { error } = await supabase
         .from(TABLE_NAME)

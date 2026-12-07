@@ -150,11 +150,24 @@ export default function FlyerScreen() {
     }
   };
 
+  const formatDateDDMMYYYY = (date: Date): string => {
+    const dd = String(date.getDate()).padStart(2, "0");
+    const mm = String(date.getMonth() + 1).padStart(2, "0");
+    const yyyy = date.getFullYear();
+    return `${dd}/${mm}/${yyyy}`;
+  };
+
+  const formatIsoToDDMMYYYY = (iso?: string | null): string => {
+    if (!iso) return "";
+    const d = parseDateStrToLocal(iso);
+    return d ? formatDateDDMMYYYY(d) : iso;
+  };
+
   const handleEditFlyer = (flyer: Flyer) => {
     setEditingFlyerId(flyer.id);
     setSelectedKajian(flyer.kajian_id);
     setKeterangan(flyer.keterangan || "");
-    setTanggalBerlaku(flyer.tanggal_berlaku || "");
+    setTanggalBerlaku(formatIsoToDDMMYYYY(flyer.tanggal_berlaku));
     setPreviewUri(flyer.image_url);
     setPreviewBase64(null);
     setOriginalImageUrl(flyer.image_url);
@@ -229,7 +242,7 @@ export default function FlyerScreen() {
 
     const parsedDate = parseTanggalInput(tanggalBerlaku);
     if (!parsedDate.valid) {
-      const msg = "Format tanggal tidak valid. Silakan ketuk tombol 'Pilih dari Kalender' atau isi format DD-MM-YYYY (mis. 08-12-2026).";
+      const msg = "Format tanggal tidak valid. Silakan pilih dari kalender atau ketik format DD/MM/YYYY (mis. 08/12/2026).";
       setUploadErrorMsg(msg);
       if (Platform.OS === "web") window.alert(msg);
       else Alert.alert("Tanggal Tidak Valid", msg);
@@ -628,7 +641,7 @@ export default function FlyerScreen() {
                     const parsed = parseTanggalInput(tanggalBerlaku);
                     if (tanggalBerlaku && parsed.valid) {
                       const d = parseDateStrToLocal(parsed.value);
-                      return d ? `${formatMasehi(d)} (${parsed.value})` : tanggalBerlaku;
+                      return d ? `${formatMasehi(d)} (${formatDateDDMMYYYY(d)})` : tanggalBerlaku;
                     }
                     return "Pilih tanggal dari kalender...";
                   })()}
@@ -643,7 +656,7 @@ export default function FlyerScreen() {
                 setTanggalBerlaku(t);
                 setUploadErrorMsg(null);
               }}
-              placeholder="Atau ketik manual: 08-12-2026 / 2026-12-08"
+              placeholder="Atau ketik manual: 08/12/2026"
               placeholderTextColor={colors.mutedForeground}
               style={[
                 styles.formInput,
@@ -746,7 +759,7 @@ export default function FlyerScreen() {
             mode="pick"
             initialDate={parseDateStrToLocal(parseTanggalInput(tanggalBerlaku).value) || new Date()}
             onSelectDate={(date) => {
-              setTanggalBerlaku(toDateStr(date));
+              setTanggalBerlaku(formatDateDDMMYYYY(date));
               setUploadErrorMsg(null);
             }}
           />
