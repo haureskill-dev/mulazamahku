@@ -1,4 +1,4 @@
-import React, { useRef } from "react";
+import React, { useMemo, useRef, useState } from "react";
 import {
   View,
   Text,
@@ -20,21 +20,24 @@ interface ChapterQuote {
 }
 
 interface Chapter {
-  num: string;
+  id: string;
   tag: string;
   question: string;
-  tone: "dark" | "light";
   bgColor: string;
   items: ChapterQuote[];
   isFinal?: boolean;
 }
 
+/**
+ * Palet harmonis senada bernuansa malam yang tenang & elegan (semua gelap dengan
+ * kontras tinggi > 11:1 terhadap teks putih/krem), sehingga pergeseran warna latar
+ * saat scroll selalu lembut, mengalir, dan 100% mudah dibaca di setiap titik scroll.
+ */
 const CHAPTERS: Chapter[] = [
   {
-    num: "01",
+    id: "muhasabah",
     tag: "MUHASABAH PENUNTUT ILMU",
-    tone: "dark",
-    bgColor: "#0D162B",
+    bgColor: "#0B1426", // Deep Midnight Navy
     question:
       "Pernahkah merasa lelah berjalan sendiri dalam menuntut ilmu, bingung harus mulai dari mana, atau mudah terputus di tengah jalan?",
     items: [
@@ -49,10 +52,9 @@ const CHAPTERS: Chapter[] = [
     ],
   },
   {
-    num: "02",
+    id: "keteguhan",
     tag: "RAHASIA KETEGUHAN · MULAZAMAH",
-    tone: "light",
-    bgColor: "#F5EFE2",
+    bgColor: "#14223D", // Royal Mulazamah Navy
     question:
       "Mengapa para ulama kokoh di atas ilmu? Karena mereka menetap lama bersama guru yang membimbing dari ilmu dasar hingga puncak.",
     items: [
@@ -71,16 +73,15 @@ const CHAPTERS: Chapter[] = [
     ],
   },
   {
-    num: "03",
+    id: "tiga-jengkal",
     tag: "TIGA JENGKAL ILMU & KESABARAN",
-    tone: "dark",
-    bgColor: "#162444",
+    bgColor: "#0F2536", // Deep Ocean Slate
     question:
       "Di jengkal manakah hati kita berada hari ini? Semakin dalam ilmu seorang penuntut ilmu, semakin lapang tawadhunya.",
     items: [
       {
         arabic:
-          "العلم على ثلاثة أشبار؛ من دخل في شبر الأول تكبر، ومن دخل في شبر الثاني تواضع، ومن دخل في شبر الثالث يعلم أنه لا يعلم",
+          "العلم ثلاثة أشبار, من دخل في الشبر الأول تكبر, ومن دخل في الشبر الثاني تواضع, ومن دخل في شبر الثالث علم أنه ما يعلم.",
         source: "الشيخ بكر بن زيد رحمه الله",
       },
       {
@@ -89,10 +90,9 @@ const CHAPTERS: Chapter[] = [
     ],
   },
   {
-    num: "04",
+    id: "adab",
     tag: "ADAB & KELAPANGAN HATI",
-    tone: "light",
-    bgColor: "#EEF2F7",
+    bgColor: "#19233E", // Twilight Indigo
     question:
       "Bagaimana menjaga adab kepada sang guru, menjauhi fanatisme buta, serta tetap istiqomah meraih ilmu semampu kita?",
     items: [
@@ -108,10 +108,9 @@ const CHAPTERS: Chapter[] = [
     ],
   },
   {
-    num: "05",
+    id: "waktu",
     tag: "KEBERKAHAN WAKTU & USIA",
-    tone: "dark",
-    bgColor: "#121D36",
+    bgColor: "#112730", // Deep Emerald-Slate Night
     question:
       "Merasa waktu selalu sempit di tengah kesibukan? Ingatlah siapa Pemilik waktu dan mohonlah keberkahan usia kepada-Nya.",
     items: [
@@ -124,10 +123,9 @@ const CHAPTERS: Chapter[] = [
     ],
   },
   {
-    num: "06",
+    id: "solusi",
     tag: "SOLUSI & SAHABAT SATU VISI",
-    tone: "dark",
-    bgColor: "#0B1325",
+    bgColor: "#0B1426", // Deep Midnight Navy
     question:
       "Kini Anda tidak berjalan sendirian. Mulazamahku hadir membersamai jadwal kajian, catatan materi guru, kitab rujukan, dan mudzakarah bersama sahabat satu visi.",
     isFinal: true,
@@ -146,13 +144,26 @@ interface Props {
 
 export function CinematicLandingPage({ onEnter }: Props) {
   const insets = useSafeAreaInsets();
-  const { height: screenH } = useWindowDimensions();
+  const { width: screenW, height: screenH } = useWindowDimensions();
   const scrollY = useRef(new Animated.Value(0)).current;
+  const [sectionYs, setSectionYs] = useState<Record<number, number>>({});
 
-  // Tinggi tiap bab proporsional agar pergantian warna latar sinkron mulus saat discroll
-  const sectionMinHeight = Math.max(screenH * 0.84, 560);
-  const inputRange = CHAPTERS.map((_, i) => i * sectionMinHeight);
-  const bgColorRange = CHAPTERS.map((c) => c.bgColor);
+  const isCompact = screenW < 420;
+  const fallbackStep = Math.max(screenH * 0.65, 440);
+
+  // Gunakan posisi Y aktual tiap bagian (dengan jaminan strictly increasing) agar transisi warna presisi
+  const inputRange = useMemo(() => {
+    const raw = CHAPTERS.map((_, i) =>
+      typeof sectionYs[i] === "number" ? sectionYs[i] : i * fallbackStep
+    );
+    const mono: number[] = [0];
+    for (let i = 1; i < raw.length; i++) {
+      mono.push(Math.max(raw[i], mono[i - 1] + 40));
+    }
+    return mono;
+  }, [sectionYs, fallbackStep]);
+
+  const bgColorRange = useMemo(() => CHAPTERS.map((c) => c.bgColor), []);
 
   const animatedBg = scrollY.interpolate({
     inputRange,
@@ -179,10 +190,10 @@ export function CinematicLandingPage({ onEnter }: Props) {
         </View>
         <Pressable
           onPress={handleEnter}
-          style={({ pressed }) => [styles.skipPill, { opacity: pressed ? 0.8 : 1 }]}
+          style={({ pressed }) => [styles.skipPill, { opacity: pressed ? 0.85 : 1 }]}
         >
           <Text style={styles.skipPillText}>Masuk</Text>
-          <Feather name="arrow-right" size={14} color="#1A2744" />
+          <Feather name="arrow-right" size={14} color="#0E1A30" />
         </Pressable>
       </View>
 
@@ -193,139 +204,133 @@ export function CinematicLandingPage({ onEnter }: Props) {
           [{ nativeEvent: { contentOffset: { y: scrollY } } }],
           { useNativeDriver: false }
         )}
-        contentContainerStyle={{ paddingBottom: insets.bottom + 48 }}
+        contentContainerStyle={{ paddingBottom: insets.bottom + 56 }}
       >
-        {CHAPTERS.map((ch, idx) => {
-          const isDarkTone = ch.tone === "dark";
-          const primaryText = isDarkTone ? "#FFFFFF" : "#162444";
-          const secondaryText = isDarkTone ? "rgba(255,255,255,0.86)" : "#2C3B5E";
-          const goldColor = isDarkTone ? "#E8C766" : "#9E7812";
-          const cardBg = isDarkTone ? "rgba(255,255,255,0.06)" : "rgba(26,39,68,0.045)";
-          const cardBorder = isDarkTone ? "rgba(201,162,39,0.34)" : "rgba(26,39,68,0.14)";
-          const dividerColor = isDarkTone ? "rgba(201,162,39,0.38)" : "rgba(158,120,18,0.35)";
-
-          return (
-            <View
-              key={ch.num}
-              style={[
-                styles.chapterSection,
-                {
-                  minHeight: sectionMinHeight,
-                  paddingTop: idx === 0 ? insets.top + 82 : 64,
-                },
-              ]}
-            >
-              <View style={styles.chapterInner}>
-                {/* Opening Brand Identity hanya di Bab 1 */}
-                {idx === 0 && (
-                  <View style={styles.openingBrand}>
-                    <View style={styles.logoFrame}>
-                      <Image
-                        source={require("@/assets/images/logo.png")}
-                        style={styles.logoImg}
-                        resizeMode="contain"
-                      />
-                    </View>
-                    <Text style={styles.openingTitle}>Mulazamahku</Text>
-                    <Text style={styles.openingSub}>
-                      Bersama Ustadzah Rubeya Litiloly, S.Kom. حفظها الله
-                    </Text>
-                    <View style={styles.openingHairline} />
+        {CHAPTERS.map((ch, idx) => (
+          <View
+            key={ch.id}
+            onLayout={(e) => {
+              const y = Math.round(e.nativeEvent.layout.y);
+              setSectionYs((prev) => (prev[idx] === y ? prev : { ...prev, [idx]: y }));
+            }}
+            style={[
+              styles.chapterSection,
+              {
+                paddingTop: idx === 0 ? insets.top + 88 : 52,
+                paddingBottom: ch.isFinal ? 48 : 52,
+              },
+            ]}
+          >
+            <View style={styles.chapterInner}>
+              {/* Opening Brand Identity hanya di bagian pembuka */}
+              {idx === 0 && (
+                <View style={styles.openingBrand}>
+                  <View style={styles.logoFrame}>
+                    <Image
+                      source={require("@/assets/images/logo.png")}
+                      style={styles.logoImg}
+                      resizeMode="contain"
+                    />
                   </View>
-                )}
-
-                {/* Nomor Bab & Tag */}
-                <View style={styles.chapterTagRow}>
-                  <View style={[styles.tagLine, { backgroundColor: dividerColor }]} />
-                  <Text style={[styles.chapterTag, { color: goldColor }]}>
-                    {ch.num} · {ch.tag}
+                  <Text style={styles.openingTitle}>Mulazamahku</Text>
+                  <Text
+                    numberOfLines={1}
+                    adjustsFontSizeToFit
+                    minimumFontScale={0.78}
+                    style={[
+                      styles.openingSub,
+                      { fontSize: isCompact ? 11.2 : 13.5 },
+                    ]}
+                  >
+                    {"Bersama Ustadzah Rubeya Litiloly, S.Kom. حفظها\u00A0الله"}
                   </Text>
-                  <View style={[styles.tagLine, { backgroundColor: dividerColor }]} />
+                  <View style={styles.openingHairline} />
                 </View>
+              )}
 
-                {/* Narasi / Pertanyaan Relevan */}
-                <Text style={[styles.chapterQuestion, { color: primaryText }]}>
-                  {ch.question}
-                </Text>
-
-                {/* Kutipan & Mutiara Ilmu */}
-                <View style={{ width: "100%", gap: 16 }}>
-                  {ch.items.map((item, qIdx) => (
-                    <View
-                      key={qIdx}
-                      style={[
-                        styles.quoteBlock,
-                        {
-                          backgroundColor: cardBg,
-                          borderColor: cardBorder,
-                          borderLeftColor: goldColor,
-                        },
-                      ]}
-                    >
-                      {item.arabic && (
-                        <Text
-                          style={[
-                            styles.quoteArabic,
-                            { color: isDarkTone ? "#FFFBF0" : "#14203B" },
-                          ]}
-                        >
-                          {item.arabic}
-                        </Text>
-                      )}
-                      {item.text && (
-                        <Text style={[styles.quoteText, { color: secondaryText }]}>
-                          {item.text}
-                        </Text>
-                      )}
-                      {item.source && (
-                        <Text style={[styles.quoteSource, { color: goldColor }]}>
-                          — {item.source}
-                        </Text>
-                      )}
-                    </View>
-                  ))}
-                </View>
-
-                {/* Petunjuk gulir lembut di bab 1-5, CTA kuat di bab terakhir */}
-                {!ch.isFinal ? (
-                  <View style={styles.scrollCueWrap}>
-                    <Text style={[styles.scrollCueText, { color: goldColor }]}>
-                      {idx === 0 ? "Gulir ke bawah untuk melanjutkan" : "Lanjutkan perjalanan"}
-                    </Text>
-                    <Feather name="chevron-down" size={18} color={goldColor} />
-                  </View>
-                ) : (
-                  <View style={styles.finaleCtaWrap}>
-                    <Pressable
-                      onPress={handleEnter}
-                      style={({ pressed }) => [
-                        styles.finalePrimaryBtn,
-                        { opacity: pressed ? 0.9 : 1, transform: [{ scale: pressed ? 0.98 : 1 }] },
-                      ]}
-                    >
-                      <Text style={styles.finalePrimaryText}>
-                        Insyaallah Siap Membersamai Guru dalam Menuntut Ilmu
-                      </Text>
-                      <Feather name="arrow-right" size={18} color="#14203B" />
-                    </Pressable>
-
-                    <Pressable
-                      onPress={handleEnter}
-                      style={({ pressed }) => [
-                        styles.finaleGhostBtn,
-                        { opacity: pressed ? 0.8 : 1 },
-                      ]}
-                    >
-                      <Text style={styles.finaleGhostText}>Masuk ke Aplikasi Mulazamahku</Text>
-                    </Pressable>
-
-                    <Text style={styles.finaleCopyright}>© Mulazamahku 1447 H</Text>
-                  </View>
-                )}
+              {/* Label Tema (tanpa nomor) */}
+              <View style={styles.chapterTagRow}>
+                <View style={styles.tagLine} />
+                <Text style={styles.chapterTag}>{ch.tag}</Text>
+                <View style={styles.tagLine} />
               </View>
+
+              {/* Narasi / Pertanyaan Mengalir */}
+              <Text
+                style={[
+                  styles.chapterQuestion,
+                  { fontSize: isCompact ? 18 : 21, lineHeight: isCompact ? 28 : 32 },
+                ]}
+              >
+                {ch.question}
+              </Text>
+
+              {/* Kutipan & Mutiara Ilmu (tanpa garis kuning kiri, bersih & mengalir) */}
+              <View style={styles.quotesStack}>
+                {ch.items.map((item, qIdx) => (
+                  <View key={qIdx} style={styles.quoteBlock}>
+                    {item.arabic && (
+                      <Text
+                        style={[
+                          styles.quoteArabic,
+                          { fontSize: isCompact ? 19.5 : 22, lineHeight: isCompact ? 34 : 38 },
+                        ]}
+                      >
+                        {item.arabic}
+                      </Text>
+                    )}
+                    {item.text && (
+                      <Text
+                        style={[
+                          styles.quoteText,
+                          item.arabic ? { marginTop: 10 } : null,
+                        ]}
+                      >
+                        {item.text}
+                      </Text>
+                    )}
+                    {item.source && (
+                      <Text style={styles.quoteSource}>— {item.source}</Text>
+                    )}
+                  </View>
+                ))}
+              </View>
+
+              {/* CTA hanya di bagian akhir */}
+              {ch.isFinal && (
+                <View style={styles.finaleCtaWrap}>
+                  <Pressable
+                    onPress={handleEnter}
+                    style={({ pressed }) => [
+                      styles.finalePrimaryBtn,
+                      {
+                        opacity: pressed ? 0.9 : 1,
+                        transform: [{ scale: pressed ? 0.985 : 1 }],
+                      },
+                    ]}
+                  >
+                    <Text style={styles.finalePrimaryText}>
+                      Insyaallah Siap Membersamai Guru dalam Menuntut Ilmu
+                    </Text>
+                    <Feather name="arrow-right" size={18} color="#0E1A30" />
+                  </Pressable>
+
+                  <Pressable
+                    onPress={handleEnter}
+                    style={({ pressed }) => [
+                      styles.finaleGhostBtn,
+                      { opacity: pressed ? 0.8 : 1 },
+                    ]}
+                  >
+                    <Text style={styles.finaleGhostText}>Masuk ke Aplikasi Mulazamahku</Text>
+                  </Pressable>
+
+                  <Text style={styles.finaleCopyright}>© Mulazamahku 1447 H</Text>
+                </View>
+              )}
             </View>
-          );
-        })}
+          </View>
+        ))}
       </Animated.ScrollView>
     </Animated.View>
   );
@@ -348,9 +353,9 @@ const styles = StyleSheet.create({
     paddingBottom: 10,
   },
   topBrandPill: {
-    backgroundColor: "rgba(13,22,43,0.65)",
+    backgroundColor: "rgba(11,20,38,0.72)",
     borderWidth: 1,
-    borderColor: "rgba(201,162,39,0.4)",
+    borderColor: "rgba(232,199,102,0.35)",
     paddingHorizontal: 12,
     paddingVertical: 6,
     borderRadius: 20,
@@ -371,43 +376,42 @@ const styles = StyleSheet.create({
     borderRadius: 20,
     shadowColor: "#000",
     shadowOffset: { width: 0, height: 3 },
-    shadowOpacity: 0.18,
+    shadowOpacity: 0.22,
     shadowRadius: 6,
     elevation: 4,
   },
   skipPillText: {
     fontSize: 12.5,
     fontFamily: "Inter_700Bold",
-    color: "#14203B",
+    color: "#0E1A30",
   },
   chapterSection: {
     width: "100%",
-    paddingHorizontal: 24,
-    paddingBottom: 56,
-    justifyContent: "center",
+    paddingHorizontal: 22,
     alignItems: "center",
   },
   chapterInner: {
     width: "100%",
-    maxWidth: 640,
+    maxWidth: 620,
     alignItems: "center",
   },
   openingBrand: {
     alignItems: "center",
-    marginBottom: 32,
+    width: "100%",
+    marginBottom: 34,
   },
   logoFrame: {
-    width: 84,
-    height: 84,
-    borderRadius: 42,
-    backgroundColor: "rgba(255,255,255,0.95)",
+    width: 82,
+    height: 82,
+    borderRadius: 41,
+    backgroundColor: "rgba(255,255,255,0.96)",
     padding: 8,
     alignItems: "center",
     justifyContent: "center",
-    marginBottom: 12,
+    marginBottom: 14,
     shadowColor: "#000",
     shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.25,
+    shadowOpacity: 0.28,
     shadowRadius: 12,
     elevation: 6,
   },
@@ -420,19 +424,20 @@ const styles = StyleSheet.create({
     fontFamily: "Inter_700Bold",
     color: "#FFFFFF",
     letterSpacing: 0.4,
-    marginBottom: 2,
+    marginBottom: 4,
   },
   openingSub: {
-    fontSize: 13,
     fontFamily: "Inter_500Medium",
-    color: "#E8C766",
+    color: "#F3D98B",
     textAlign: "center",
+    width: "100%",
+    paddingHorizontal: 4,
   },
   openingHairline: {
-    width: 56,
+    width: 48,
     height: 1.5,
-    backgroundColor: "rgba(232,199,102,0.45)",
-    marginTop: 18,
+    backgroundColor: "rgba(232,199,102,0.4)",
+    marginTop: 20,
   },
   chapterTagRow: {
     flexDirection: "row",
@@ -444,64 +449,60 @@ const styles = StyleSheet.create({
   tagLine: {
     flex: 1,
     height: 1,
+    backgroundColor: "rgba(232,199,102,0.28)",
   },
   chapterTag: {
     fontSize: 11,
     fontFamily: "Inter_700Bold",
-    letterSpacing: 1.4,
+    color: "#E8C766",
+    letterSpacing: 1.5,
     textAlign: "center",
   },
   chapterQuestion: {
-    fontSize: 19,
     fontFamily: "Inter_600SemiBold",
-    lineHeight: 29,
+    color: "#F8FAFC",
     textAlign: "center",
-    marginBottom: 26,
+    marginBottom: 24,
     paddingHorizontal: 4,
+  },
+  quotesStack: {
+    width: "100%",
+    gap: 14,
   },
   quoteBlock: {
     width: "100%",
+    backgroundColor: "rgba(255, 255, 255, 0.055)",
     borderRadius: 18,
     borderWidth: 1,
-    borderLeftWidth: 4,
-    paddingHorizontal: 20,
-    paddingVertical: 18,
-    gap: 10,
+    borderColor: "rgba(255, 255, 255, 0.11)",
+    paddingVertical: 20,
+    paddingHorizontal: 22,
+    alignItems: "center",
   },
   quoteArabic: {
-    fontSize: 26,
-    fontFamily: "Inter_700Bold",
-    lineHeight: 44,
+    fontFamily: "Inter_600SemiBold",
+    color: "#FFFDF5",
     textAlign: "center",
   },
   quoteText: {
     fontSize: 15,
     fontFamily: "Inter_400Regular",
-    lineHeight: 24,
+    color: "#E2E8F0",
     textAlign: "center",
+    lineHeight: 24,
   },
   quoteSource: {
-    fontSize: 13.5,
-    fontFamily: "Inter_600SemiBold",
-    textAlign: "center",
-    marginTop: 2,
-  },
-  scrollCueWrap: {
-    alignItems: "center",
-    marginTop: 34,
-    gap: 4,
-    opacity: 0.8,
-  },
-  scrollCueText: {
-    fontSize: 11.5,
+    fontSize: 13,
     fontFamily: "Inter_500Medium",
-    letterSpacing: 0.4,
+    color: "#E8C766",
+    textAlign: "center",
+    marginTop: 10,
   },
   finaleCtaWrap: {
     width: "100%",
-    marginTop: 30,
-    gap: 12,
     alignItems: "center",
+    marginTop: 34,
+    gap: 12,
   },
   finalePrimaryBtn: {
     width: "100%",
@@ -511,21 +512,20 @@ const styles = StyleSheet.create({
     gap: 10,
     backgroundColor: "#E8C766",
     paddingVertical: 16,
-    paddingHorizontal: 22,
-    borderRadius: 28,
+    paddingHorizontal: 20,
+    borderRadius: 16,
     shadowColor: "#E8C766",
     shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.3,
-    shadowRadius: 14,
+    shadowOpacity: 0.28,
+    shadowRadius: 12,
     elevation: 6,
   },
   finalePrimaryText: {
-    flex: 1,
-    fontSize: 15,
+    fontSize: 14,
     fontFamily: "Inter_700Bold",
-    color: "#14203B",
+    color: "#0E1A30",
     textAlign: "center",
-    lineHeight: 21,
+    flexShrink: 1,
   },
   finaleGhostBtn: {
     paddingVertical: 10,
@@ -534,10 +534,11 @@ const styles = StyleSheet.create({
   finaleGhostText: {
     fontSize: 13.5,
     fontFamily: "Inter_600SemiBold",
-    color: "rgba(255,255,255,0.8)",
+    color: "rgba(255,255,255,0.85)",
+    textDecorationLine: "underline",
   },
   finaleCopyright: {
-    fontSize: 11,
+    fontSize: 11.5,
     fontFamily: "Inter_400Regular",
     color: "rgba(255,255,255,0.45)",
     marginTop: 12,

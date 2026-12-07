@@ -1020,12 +1020,24 @@ export default function BerandaScreen() {
                     contentFit="contain"
                   />
                   {selectedFlyer.keterangan ? (
-                    <View style={[styles.modalTextContainer, { flex: 1, padding: 0, overflow: 'hidden' }]}>
-                      <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: 16, paddingBottom: 32 }}>
+                    <View style={[styles.modalTextContainer, { flex: 1, padding: 0, overflow: 'hidden', alignItems: "flex-start" }]}>
+                      <ScrollView
+                        style={{ flex: 1, width: "100%" }}
+                        contentContainerStyle={{ padding: 16, paddingBottom: 32, alignItems: "flex-start", width: "100%" }}
+                      >
                         <Text
                           selectable={true}
                           selectionColor={colors.primary}
-                          style={[styles.modalText, { margin: 0 }, Platform.OS === "web" && { userSelect: "text" as any }]}
+                          style={[
+                            styles.modalText,
+                            {
+                              margin: 0,
+                              width: "100%",
+                              textAlign: "left",
+                              writingDirection: "ltr",
+                            },
+                            Platform.OS === "web" && ({ userSelect: "text", direction: "ltr" } as any),
+                          ]}
                         >
                           {selectedFlyer.keterangan}
                         </Text>
@@ -1099,12 +1111,26 @@ export default function BerandaScreen() {
                           }
                         }}
                       />
-                      <View style={{ padding: 12 }}>
-                        <Text style={{ fontSize: 14, fontFamily: "Inter_700Bold", color: colors.foreground, marginBottom: 2 }}>
+                      <View style={{ padding: 12, width: "100%", alignItems: "flex-start" }}>
+                        <Text style={{ fontSize: 14, fontFamily: "Inter_700Bold", color: colors.foreground, marginBottom: 2, textAlign: "left", width: "100%" }}>
                           {resolveKajianForFlyer(f, allKajianList)?.judul || getKajianTitle(f.kajian_id)}
                         </Text>
                         {f.keterangan ? (
-                          <Text style={{ fontSize: 12, fontFamily: "Inter_400Regular", color: colors.mutedForeground, marginBottom: 4 }} numberOfLines={2}>
+                          <Text
+                            style={[
+                              {
+                                fontSize: 12,
+                                fontFamily: "Inter_400Regular",
+                                color: colors.mutedForeground,
+                                marginBottom: 4,
+                                textAlign: "left",
+                                writingDirection: "ltr",
+                                width: "100%",
+                              },
+                              Platform.OS === "web" && ({ direction: "ltr" } as any),
+                            ]}
+                            numberOfLines={2}
+                          >
                             {f.keterangan}
                           </Text>
                         ) : null}

@@ -1,11 +1,14 @@
 import { Feather } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
-import React, { useState } from "react";
+import { useFocusEffect } from "expo-router";
+import React, { useCallback, useState } from "react";
 import {
+  Alert,
   FlatList,
   Modal,
   Platform,
   Pressable,
+  RefreshControl,
   ScrollView,
   StyleSheet,
   Text,
@@ -34,20 +37,42 @@ export default function MudzakarahScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const { user } = useAuth();
-  const { topics, addTopic, addJawaban } = useMudzakarah();
+  const { topics, refreshTopics, addTopic, addJawaban } = useMudzakarah();
 
   const [addTopicModal, setAddTopicModal] = useState(false);
   const [detailModal, setDetailModal] = useState<MudzakarahTopic | null>(null);
   const [newJudul, setNewJudul] = useState("");
   const [newPertanyaan, setNewPertanyaan] = useState("");
   const [jawabanText, setJawabanText] = useState("");
+  const [refreshing, setRefreshing] = useState(false);
+
+  useFocusEffect(
+    useCallback(() => {
+      refreshTopics();
+    }, [refreshTopics])
+  );
+
+  const onRefresh = async () => {
+    setRefreshing(true);
+    await refreshTopics();
+    setRefreshing(false);
+  };
 
   const topInset = insets.top;
+
+  const notifyIfUnsynced = (res: { syncedToCloud: boolean; missingTable?: boolean; error?: string }) => {
+    if (res.syncedToCloud) return;
+    const msg = res.missingTable
+      ? "Tersimpan di perangkat ini, namun belum tersinkron ke server karena tabel mudzakarah belum dibuat di Supabase. Jalankan file supabase_mudzakarah_migration.sql di Supabase SQL Editor."
+      : `Tersimpan lokal, namun sinkronisasi ke server gagal (${res.error || "koneksi bermasalah"}).`;
+    if (Platform.OS === "web") window.alert(msg);
+    else Alert.alert("Sinkronisasi Tertunda", msg);
+  };
 
   const handleAddTopic = async () => {
     if (!newJudul.trim() || !newPertanyaan.trim()) return;
     if (Platform.OS !== "web") Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-    await addTopic({
+    const res = await addTopic({
       judul: newJudul.trim(),
       pertanyaan: newPertanyaan.trim(),
       authorName: user?.nama ?? "Anonim",
@@ -55,18 +80,20 @@ export default function MudzakarahScreen() {
     setNewJudul("");
     setNewPertanyaan("");
     setAddTopicModal(false);
+    notifyIfUnsynced(res);
   };
 
   const handleAddJawaban = async () => {
     if (!jawabanText.trim() || !detailModal) return;
     if (Platform.OS !== "web") Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    await addJawaban(detailModal.id, {
+    const res = await addJawaban(detailModal.id, {
       isi: jawabanText.trim(),
       authorName: user?.nama ?? "Anonim",
     });
     const updatedTopic = topics.find((t) => t.id === detailModal.id);
     if (updatedTopic) setDetailModal({ ...updatedTopic });
     setJawabanText("");
+    notifyIfUnsynced(res);
   };
 
   const openDetail = (topic: MudzakarahTopic) => {
@@ -112,6 +139,9 @@ export default function MudzakarahScreen() {
         renderItem={({ item }) => (
           <MudzakarahCard topic={item} onPress={openDetail} />
         )}
+        refreshControl={
+          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={[colors.primary]} />
+        }
         contentContainerStyle={[
           styles.list,
           {

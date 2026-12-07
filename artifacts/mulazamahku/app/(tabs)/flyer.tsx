@@ -445,9 +445,20 @@ export default function FlyerScreen() {
                   setCopyTextContent(item.keterangan || "");
                   setCopyTextModalVisible(true);
                 }}
-                style={({ pressed }) => [{ opacity: pressed ? 0.7 : 1, alignItems: "flex-start" }]}
+                style={({ pressed }) => [{ opacity: pressed ? 0.7 : 1, alignItems: "flex-start", width: "100%" }]}
               >
-                <Text style={[styles.cardDesc, { color: colors.mutedForeground, textAlign: "left" }]}>
+                <Text
+                  style={[
+                    styles.cardDesc,
+                    {
+                      color: colors.mutedForeground,
+                      textAlign: "left",
+                      writingDirection: "ltr",
+                      width: "100%",
+                    },
+                    Platform.OS === "web" && ({ direction: "ltr" } as any),
+                  ]}
+                >
                   {item.keterangan}
                 </Text>
                 <Text style={{ color: colors.primary, fontSize: 11, marginTop: 4, fontWeight: "500", textAlign: "left" }}>
@@ -781,8 +792,23 @@ export default function FlyerScreen() {
                 <Feather name="x" size={20} color={colors.foreground} />
               </Pressable>
             </View>
-            <ScrollView style={{ padding: 16 }} contentContainerStyle={{ paddingBottom: 24 }}>
-              <Text selectable={true} selectionColor={colors.primary} style={{ fontSize: 15, fontFamily: "Inter_400Regular", color: colors.foreground, lineHeight: 24 }}>
+            <ScrollView style={{ padding: 16 }} contentContainerStyle={{ paddingBottom: 24, alignItems: "flex-start", width: "100%" }}>
+              <Text
+                selectable={true}
+                selectionColor={colors.primary}
+                style={[
+                  {
+                    fontSize: 15,
+                    fontFamily: "Inter_400Regular",
+                    color: colors.foreground,
+                    lineHeight: 24,
+                    textAlign: "left",
+                    writingDirection: "ltr",
+                    width: "100%",
+                  },
+                  Platform.OS === "web" && ({ direction: "ltr", userSelect: "text" } as any),
+                ]}
+              >
                 {copyTextContent}
               </Text>
             </ScrollView>

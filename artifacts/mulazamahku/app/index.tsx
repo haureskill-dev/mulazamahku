@@ -98,7 +98,7 @@ const LANDING_CLIPS: LandingClip[] = [
     items: [
       {
         arabic:
-          "العلم على ثلاثة أشبار؛ من دخل في شبر الأول تكبر، ومن دخل في شبر الثاني تواضع، ومن دخل في شبر الثالث يعلم أنه لا يعلم",
+          "العلم ثلاثة أشبار, من دخل في الشبر الأول تكبر, ومن دخل في الشبر الثاني تواضع, ومن دخل في شبر الثالث علم أنه ما يعلم.",
         source: "الشيخ بكر بن زيد رحمه الله",
       },
       {
@@ -455,8 +455,13 @@ export default function LoginScreen() {
           <Text style={[styles.appName, { color: colors.isDark ? "#FFFFFF" : colors.primary }]}>
             Mulazamahku
           </Text>
-          <Text style={[styles.tagline, { color: colors.isDark ? "#F5E6A3" : "#3399B8", fontSize: 12.5 }]}>
-            Bersama Ustadzah Rubeya Litiloly, S.Kom. حفظها الله
+          <Text
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            minimumFontScale={0.78}
+            style={[styles.tagline, { color: colors.isDark ? "#F5E6A3" : "#3399B8", fontSize: 11.5 }]}
+          >
+            {"Bersama Ustadzah Rubeya Litiloly, S.Kom. حفظها\u00A0الله"}
           </Text>
         </View>
 
