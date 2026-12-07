@@ -1,3 +1,4 @@
+import { Platform } from "react-native";
 import { supabase } from "./supabase";
 import { decode } from "base64-arraybuffer";
 import AsyncStorage from "@react-native-async-storage/async-storage";
@@ -7,60 +8,182 @@ import { sendPushToAllUsers } from "./pushTokenService";
 const BUCKET_NAME = "flyers";
 const TABLE_NAME = "flyers";
 const FLYER_CACHE_KEY = "@mulazamahku_flyers_cache";
-const MAX_FILE_SIZE_BYTES = 5 * 1024 * 1024; // 5MB
+const MAX_FILE_SIZE_BYTES = 10 * 1024 * 1024; // 10MB setelah kompresi
+const WEB_COMPRESS_THRESHOLD_BYTES = 2.5 * 1024 * 1024; // Kompres otomatis di web jika > 2.5MB
 const LOG_PREFIX = "[FlyerService]";
 
+export interface PreloadedImageData {
+  base64: string;
+  mimeType?: string;
+}
+
+function getExtFromMime(contentType: string): string {
+  const lower = contentType.toLowerCase();
+  if (lower.includes("png")) return "png";
+  if (lower.includes("webp")) return "webp";
+  if (lower.includes("gif")) return "gif";
+  return "jpg";
+}
+
+function estimateBase64Bytes(base64: string): number {
+  const clean = base64.replace(/\s/g, "");
+  return Math.floor((clean.length * 3) / 4);
+}
+
 /**
- * Helper: konversi image URI (data:, blob:, file://) ke base64 + contentType dengan validasi ukuran.
+ * Kompres gambar besar di Web menggunakan HTML5 Canvas agar poster Canva/HD > 5MB tetap berhasil diupload.
  */
-async function imageUriToBase64(
-  imageUri: string
-): Promise<{ base64: string; sizeBytes: number; contentType: string; ext: string }> {
-  // 1. Jika sudah berupa data URI (umum dari ImagePicker di web), parse langsung tanpa fetch()
-  const dataUriMatch = imageUri.match(/^data:(image\/[a-zA-Z0-9.+-]+);base64,(.+)$/);
-  if (dataUriMatch) {
-    const contentType = dataUriMatch[1];
-    const base64 = dataUriMatch[2];
-    const sizeBytes = Math.floor((base64.length * 3) / 4);
-    if (sizeBytes > MAX_FILE_SIZE_BYTES) {
-      throw new Error(
-        `Ukuran gambar terlalu besar (${(sizeBytes / 1024 / 1024).toFixed(1)}MB). Maksimal 5MB.`
-      );
+async function compressImageOnWeb(
+  sourceUrl: string,
+  maxDimension = 1600,
+  quality = 0.85
+): Promise<{ base64: string; contentType: string; ext: string; sizeBytes: number } | null> {
+  if (Platform.OS !== "web" || typeof document === "undefined") return null;
+  try {
+    const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+      const el = new window.Image();
+      el.crossOrigin = "anonymous";
+      el.onload = () => resolve(el);
+      el.onerror = () => reject(new Error("Gagal memuat gambar untuk kompresi."));
+      el.src = sourceUrl;
+    });
+
+    let width = img.naturalWidth || img.width;
+    let height = img.naturalHeight || img.height;
+    if (!width || !height) return null;
+
+    if (width > maxDimension || height > maxDimension) {
+      const ratio = Math.min(maxDimension / width, maxDimension / height);
+      width = Math.round(width * ratio);
+      height = Math.round(height * ratio);
     }
-    const ext = contentType.includes("png") ? "png" : contentType.includes("webp") ? "webp" : "jpg";
-    return { base64, sizeBytes, contentType, ext };
-  }
 
-  // 2. Untuk blob: (web) atau file:// (Android/iOS)
-  const response = await fetch(imageUri);
-  if (!response.ok) {
-    throw new Error("Gagal membaca file gambar dari perangkat.");
-  }
-  const blob = await response.blob();
+    const canvas = document.createElement("canvas");
+    canvas.width = width;
+    canvas.height = height;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return null;
 
-  if (blob.size > MAX_FILE_SIZE_BYTES) {
-    throw new Error(`Ukuran gambar terlalu besar (${(blob.size / 1024 / 1024).toFixed(1)}MB). Maksimal 5MB.`);
-  }
+    // Latar putih untuk PNG transparan saat dikonversi ke JPEG
+    ctx.fillStyle = "#FFFFFF";
+    ctx.fillRect(0, 0, width, height);
+    ctx.drawImage(img, 0, 0, width, height);
 
-  const contentType = blob.type && blob.type.startsWith("image/") ? blob.type : "image/jpeg";
-  const ext = contentType.includes("png") ? "png" : contentType.includes("webp") ? "webp" : "jpg";
+    const dataUrl = canvas.toDataURL("image/jpeg", quality);
+    const marker = ";base64,";
+    const idx = dataUrl.indexOf(marker);
+    if (idx === -1) return null;
 
-  const base64 = await new Promise<string>((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => {
-      const result = reader.result as string;
-      const parts = result.split(",");
-      if (parts.length < 2 || !parts[1]) {
-        reject(new Error("Format gambar tidak dapat dibaca."));
-        return;
-      }
-      resolve(parts[1]);
+    const base64 = dataUrl.slice(idx + marker.length);
+    return {
+      base64,
+      contentType: "image/jpeg",
+      ext: "jpg",
+      sizeBytes: estimateBase64Bytes(base64),
     };
-    reader.onerror = () => reject(new Error("Gagal mengonversi gambar."));
-    reader.readAsDataURL(blob);
-  });
+  } catch (e) {
+    console.warn(LOG_PREFIX, "Kompresi canvas web dilewati:", e);
+    return null;
+  }
+}
 
-  return { base64, sizeBytes: blob.size, contentType, ext };
+/**
+ * Helper: konversi image URI (atau preloaded base64 dari ImagePicker) ke base64 + contentType.
+ */
+async function resolveImageData(
+  imageUri: string,
+  preloaded?: PreloadedImageData | null
+): Promise<{ base64: string; sizeBytes: number; contentType: string; ext: string }> {
+  let base64 = "";
+  let contentType = "image/jpeg";
+
+  // 1. Prioritas utama: pakai base64 langsung dari ImagePicker (tidak tergantung fetch file:// atau blob:)
+  if (preloaded?.base64) {
+    base64 = preloaded.base64.replace(/\s/g, "");
+    contentType =
+      preloaded.mimeType && preloaded.mimeType.startsWith("image/")
+        ? preloaded.mimeType
+        : "image/jpeg";
+  } else if (imageUri.startsWith("data:")) {
+    // 2. Parse data: URI secara toleran (mendukung charset/name/whitespace)
+    const marker = ";base64,";
+    const idx = imageUri.indexOf(marker);
+    if (idx === -1) {
+      throw new Error("[Baca Gambar] Format data URI gambar tidak valid.");
+    }
+    const header = imageUri.slice(5, idx);
+    const mime = header.split(";")[0].trim();
+    contentType = mime.startsWith("image/") ? mime : "image/jpeg";
+    base64 = imageUri.slice(idx + marker.length).replace(/\s/g, "");
+  } else {
+    // 3. Fallback: fetch blob: (web) atau file:// (native)
+    let response: Response;
+    try {
+      response = await fetch(imageUri);
+    } catch (err: any) {
+      throw new Error(`[Baca Gambar] Gagal membaca file gambar: ${err?.message || "akses ditolak"}`);
+    }
+    if (!response.ok) {
+      throw new Error("[Baca Gambar] Gagal membaca file gambar dari perangkat.");
+    }
+    const blob = await response.blob();
+    contentType = blob.type && blob.type.startsWith("image/") ? blob.type : "image/jpeg";
+
+    base64 = await new Promise<string>((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => {
+        const result = reader.result as string;
+        const commaIdx = result.indexOf(",");
+        if (commaIdx === -1 || !result.slice(commaIdx + 1)) {
+          reject(new Error("[Baca Gambar] Format gambar tidak dapat dibaca."));
+          return;
+        }
+        resolve(result.slice(commaIdx + 1).replace(/\s/g, ""));
+      };
+      reader.onerror = () => reject(new Error("[Baca Gambar] Gagal mengonversi gambar."));
+      reader.readAsDataURL(blob);
+    });
+  }
+
+  let sizeBytes = estimateBase64Bytes(base64);
+  let ext = getExtFromMime(contentType);
+
+  // Kompres otomatis di Web jika ukuran gambar besar (> 2.5MB) agar cepat & tidak ditolak storage
+  if (Platform.OS === "web" && sizeBytes > WEB_COMPRESS_THRESHOLD_BYTES) {
+    const dataUrlForCanvas = imageUri.startsWith("blob:")
+      ? imageUri
+      : `data:${contentType};base64,${base64}`;
+    const compressed = await compressImageOnWeb(dataUrlForCanvas);
+    if (compressed && compressed.sizeBytes < sizeBytes) {
+      console.log(
+        LOG_PREFIX,
+        `Kompresi web berhasil: ${(sizeBytes / 1024 / 1024).toFixed(2)}MB -> ${(compressed.sizeBytes / 1024 / 1024).toFixed(2)}MB`
+      );
+      base64 = compressed.base64;
+      contentType = compressed.contentType;
+      ext = compressed.ext;
+      sizeBytes = compressed.sizeBytes;
+    }
+  }
+
+  if (sizeBytes > MAX_FILE_SIZE_BYTES) {
+    throw new Error(
+      `Ukuran gambar terlalu besar (${(sizeBytes / 1024 / 1024).toFixed(1)}MB). Maksimal 10MB.`
+    );
+  }
+
+  return { base64, sizeBytes, contentType, ext };
+}
+
+function formatSupabaseError(stage: string, message: string): string {
+  const lower = (message || "").toLowerCase();
+  if (lower.includes("row-level security") || lower.includes("violates") || lower.includes("403")) {
+    return `[${stage}] Ditolak izin RLS Supabase (${message}). Jalankan file fix_flyer_authenticated_rls.sql di Supabase SQL Editor agar akun yang login Google juga diizinkan mengupload flyer.`;
+  }
+  if (lower.includes("invalid input syntax for type date") || lower.includes("out of range")) {
+    return `[${stage}] Format tanggal tidak valid (${message}). Gunakan tombol Pilih dari Kalender.`;
+  }
+  return `[${stage}] ${message}`;
 }
 
 /**
@@ -74,15 +197,21 @@ async function uploadToStorage(
   const fileName = `flyer_${Date.now()}_${Math.random().toString(36).substring(7)}.${ext}`;
   const filePath = `uploads/${fileName}`;
 
+  const arrayBuffer = decode(base64);
+  const uploadBody =
+    Platform.OS === "web" && typeof Blob !== "undefined"
+      ? new Blob([arrayBuffer], { type: contentType })
+      : arrayBuffer;
+
   const { error: uploadError } = await supabase.storage
     .from(BUCKET_NAME)
-    .upload(filePath, decode(base64), {
+    .upload(filePath, uploadBody, {
       contentType,
       upsert: false,
     });
 
   if (uploadError) {
-    throw new Error(uploadError.message);
+    throw new Error(formatSupabaseError("Upload Storage", uploadError.message));
   }
 
   const { data: urlData } = supabase.storage
@@ -98,8 +227,6 @@ async function uploadToStorage(
  */
 async function cleanupOldImage(oldImageUrl: string): Promise<void> {
   try {
-    // Extract path dari public URL
-    // Format: https://<ref>.supabase.co/storage/v1/object/public/flyers/uploads/filename.jpg
     const match = oldImageUrl.match(/\/storage\/v1\/object\/public\/flyers\/(.+)$/);
     if (!match) return;
 
@@ -119,55 +246,65 @@ export const FlyerService = {
   /**
    * Upload flyer (gambar poster) ke Supabase Storage dan simpan metadata.
    * Hanya Admin yang bisa upload flyer.
-   * Push notification dikirim dan hasilnya dikembalikan.
    */
   async uploadFlyer(
     imageUri: string,
     kajianId: string,
     keterangan: string,
     tanggalBerlaku: string,
-    uploaderName: string
+    uploaderName: string,
+    preloadedImage?: PreloadedImageData | null
   ): Promise<{ success: boolean; error?: string; pushResult?: { sent: number; errors: number } }> {
     try {
-      // Validasi ukuran file
-      const { base64, contentType, ext } = await imageUriToBase64(imageUri);
+      const { base64, contentType, ext } = await resolveImageData(imageUri, preloadedImage);
 
       // Upload ke Storage
       const { publicUrl } = await uploadToStorage(base64, contentType, ext);
+
+      // Validasi format tanggal agar tidak pernah kirim string rusak ke kolom DATE
+      const safeTanggal =
+        tanggalBerlaku && /^\d{4}-\d{2}-\d{2}$/.test(tanggalBerlaku.trim())
+          ? tanggalBerlaku.trim()
+          : null;
 
       // Insert metadata ke database
       const { error: insertError } = await supabase.from(TABLE_NAME).insert({
         kajian_id: kajianId,
         image_url: publicUrl,
         keterangan,
-        tanggal_berlaku: tanggalBerlaku || null,
+        tanggal_berlaku: safeTanggal,
         dibuat_oleh: uploaderName,
       });
 
       if (insertError) {
-        return { success: false, error: insertError.message };
+        return {
+          success: false,
+          error: formatSupabaseError("Simpan Database", insertError.message),
+        };
       }
 
-      // Kirim push notification — await, bukan fire-and-forget
+      // Kirim push notification dari aplikasi native (di web diblokir CORS browser -> ditangani webhook/server)
       let pushResult = { sent: 0, errors: 0 };
-      try {
-        const result = await sendPushToAllUsers(
-          "📢 Info Kajian Terbaru",
-          keterangan
-            ? keterangan.substring(0, 120) + (keterangan.length > 120 ? "..." : "")
-            : "Ada flyer kajian baru yang diupload.",
-          { kajianId, type: "flyer" }
-        );
-        pushResult = { sent: result.sent, errors: result.errors };
-        console.log(LOG_PREFIX, `Push result: ${result.sent} terkirim, ${result.errors} gagal`);
-      } catch (e: any) {
-        console.warn(LOG_PREFIX, "Push notification gagal:", e?.message);
-        pushResult = { sent: 0, errors: -1 }; // -1 = unknown error
+      if (Platform.OS !== "web") {
+        try {
+          const result = await sendPushToAllUsers(
+            "📢 Info Kajian Terbaru",
+            keterangan
+              ? keterangan.substring(0, 120) + (keterangan.length > 120 ? "..." : "")
+              : "Ada flyer kajian baru yang diupload.",
+            { kajianId, type: "flyer" }
+          );
+          pushResult = { sent: result.sent, errors: result.errors };
+          console.log(LOG_PREFIX, `Push result: ${result.sent} terkirim, ${result.errors} gagal`);
+        } catch (e: any) {
+          console.warn(LOG_PREFIX, "Push notification gagal:", e?.message);
+          pushResult = { sent: 0, errors: -1 };
+        }
       }
 
       return { success: true, pushResult };
     } catch (e: any) {
-      return { success: false, error: e.message || "Upload gagal" };
+      return { success: false, error: e?.message || "Upload gagal" };
     }
   },
 
@@ -197,37 +334,39 @@ export const FlyerService = {
 
   /**
    * Update metadata flyer (dan opsional ganti gambar).
-   * Gambar lama di-cleanup dari Storage saat diganti.
    */
   async updateFlyer(
     id: string,
     kajianId: string,
     keterangan: string,
     tanggalBerlaku: string,
-    newImageUri?: string
+    newImageUri?: string,
+    preloadedImage?: PreloadedImageData | null
   ): Promise<{ success: boolean; error?: string }> {
     try {
+      const safeTanggal =
+        tanggalBerlaku && /^\d{4}-\d{2}-\d{2}$/.test(tanggalBerlaku.trim())
+          ? tanggalBerlaku.trim()
+          : null;
+
       const updateData: any = {
         kajian_id: kajianId,
         keterangan,
-        tanggal_berlaku: tanggalBerlaku || null,
+        tanggal_berlaku: safeTanggal,
       };
 
       // Jika ada gambar baru, upload dulu dan cleanup gambar lama
       if (newImageUri) {
-        // Ambil URL gambar lama untuk cleanup nanti
         const { data: oldRecord } = await supabase
           .from(TABLE_NAME)
           .select("image_url")
           .eq("id", id)
           .single();
 
-        // Validasi dan upload gambar baru
-        const { base64, contentType, ext } = await imageUriToBase64(newImageUri);
+        const { base64, contentType, ext } = await resolveImageData(newImageUri, preloadedImage);
         const { publicUrl } = await uploadToStorage(base64, contentType, ext);
         updateData.image_url = publicUrl;
 
-        // Cleanup gambar lama (best-effort, tidak blocking)
         if (oldRecord?.image_url) {
           cleanupOldImage(oldRecord.image_url);
         }
@@ -238,10 +377,15 @@ export const FlyerService = {
         .update(updateData)
         .eq("id", id);
 
-      if (error) return { success: false, error: error.message };
+      if (error) {
+        return {
+          success: false,
+          error: formatSupabaseError("Update Database", error.message),
+        };
+      }
       return { success: true };
     } catch (e: any) {
-      return { success: false, error: e.message || "Update gagal" };
+      return { success: false, error: e?.message || "Update gagal" };
     }
   },
 
@@ -277,7 +421,6 @@ export const FlyerService = {
    */
   async deleteFlyer(id: string): Promise<{ success: boolean; error?: string }> {
     try {
-      // Ambil image_url sebelum hapus record
       const { data: record } = await supabase
         .from(TABLE_NAME)
         .select("image_url")
@@ -285,17 +428,20 @@ export const FlyerService = {
         .single();
 
       const { error } = await supabase.from(TABLE_NAME).delete().eq("id", id);
-      if (error) return { success: false, error: error.message };
+      if (error) {
+        return {
+          success: false,
+          error: formatSupabaseError("Hapus Database", error.message),
+        };
+      }
 
-      // Cleanup gambar dari Storage (best-effort)
       if (record?.image_url) {
         cleanupOldImage(record.image_url);
       }
 
       return { success: true };
     } catch (e: any) {
-      return { success: false, error: e.message || "Hapus gagal" };
+      return { success: false, error: e?.message || "Hapus gagal" };
     }
   },
 };
-

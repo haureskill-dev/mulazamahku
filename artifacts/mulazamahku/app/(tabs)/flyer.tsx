@@ -24,13 +24,15 @@ import { Feather } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import * as ImagePicker from "expo-image-picker";
 import { useFocusEffect } from "expo-router";
-import { FlyerService } from "@/services/flyerService";
+import { FlyerService, PreloadedImageData } from "@/services/flyerService";
 import { KajianTambahanService, KajianTambahan } from "@/services/kajianTambahanService";
 import { scheduleAllKajianReminders } from "@/services/notificationService";
 import { WebNotificationService } from "@/services/webNotificationService";
+import { FullCalendarModal } from "@/components/FullCalendarModal";
 import { DUMMY_KAJIAN } from "@/services/dummyData";
 import { sortFlyersBySchedule } from "@/utils/kajianSchedule";
-import { resolveKajianForFlyer } from "@/utils/flyerMatcher";
+import { resolveKajianForFlyer, parseDateStrToLocal } from "@/utils/flyerMatcher";
+import { toDateStr, formatMasehi } from "@/utils/dates";
 import { Flyer, Kajian } from "@/types";
 
 const { width: SCREEN_WIDTH } = Dimensions.get("window");
@@ -52,12 +54,15 @@ export default function FlyerScreen() {
   // State form upload
   const [showUploadForm, setShowUploadForm] = useState(false);
   const [previewUri, setPreviewUri] = useState<string | null>(null);
+  const [previewBase64, setPreviewBase64] = useState<PreloadedImageData | null>(null);
   const [selectedKajian, setSelectedKajian] = useState<string>("");
   const [keterangan, setKeterangan] = useState<string>("");
   const [editingFlyerId, setEditingFlyerId] = useState<string | null>(null);
   const [originalImageUrl, setOriginalImageUrl] = useState<string | null>(null);
   const [showKajianPicker, setShowKajianPicker] = useState(false);
+  const [showDatePicker, setShowDatePicker] = useState(false);
   const [tanggalBerlaku, setTanggalBerlaku] = useState<string>("");
+  const [uploadErrorMsg, setUploadErrorMsg] = useState<string | null>(null);
 
   const fetchFlyers = useCallback(async () => {
     const [data, kajianData] = await Promise.all([
@@ -117,16 +122,17 @@ export default function FlyerScreen() {
       const result = await ImagePicker.launchImageLibraryAsync({
         mediaTypes: ["images"],
         allowsEditing: false,
-        quality: 0.8,
-        base64: Platform.OS === "web",
+        quality: 0.85,
+        base64: true,
       });
 
       if (result.canceled || !result.assets?.length) return;
 
       const asset = result.assets[0];
+      const mimeType = asset.mimeType || "image/jpeg";
       const uri =
         asset.uri ||
-        (asset.base64 ? `data:${asset.mimeType || "image/jpeg"};base64,${asset.base64}` : null);
+        (asset.base64 ? `data:${mimeType};base64,${asset.base64}` : null);
       if (!uri) {
         if (Platform.OS === "web") window.alert("Gagal membaca gambar yang dipilih.");
         else Alert.alert("Error", "Gagal membaca gambar yang dipilih.");
@@ -134,6 +140,8 @@ export default function FlyerScreen() {
       }
 
       setPreviewUri(uri);
+      setPreviewBase64(asset.base64 ? { base64: asset.base64, mimeType } : null);
+      setUploadErrorMsg(null);
       setShowUploadForm(true);
     } catch (e: any) {
       const msg = e?.message || "Gagal membuka pemilih gambar.";
@@ -148,14 +156,83 @@ export default function FlyerScreen() {
     setKeterangan(flyer.keterangan || "");
     setTanggalBerlaku(flyer.tanggal_berlaku || "");
     setPreviewUri(flyer.image_url);
+    setPreviewBase64(null);
     setOriginalImageUrl(flyer.image_url);
+    setUploadErrorMsg(null);
     setShowUploadForm(true);
   };
 
+  const parseTanggalInput = (input: string): { valid: boolean; value: string } => {
+    const trimmed = input.trim();
+    if (!trimmed) return { valid: true, value: toDateStr(new Date()) };
+
+    const validateYMD = (y: number, m: number, d: number): { valid: boolean; value: string } => {
+      if (y < 2020 || y > 2100 || m < 1 || m > 12 || d < 1 || d > 31) {
+        return { valid: false, value: "" };
+      }
+      const check = new Date(y, m - 1, d);
+      if (check.getFullYear() !== y || check.getMonth() !== m - 1 || check.getDate() !== d) {
+        return { valid: false, value: "" };
+      }
+      return {
+        valid: true,
+        value: `${y}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`,
+      };
+    };
+
+    // Format YYYY-MM-DD atau YYYY/MM/DD
+    const isoMatch = trimmed.match(/^(\d{4})[-\/.](\d{1,2})[-\/.](\d{1,2})$/);
+    if (isoMatch) {
+      return validateYMD(Number(isoMatch[1]), Number(isoMatch[2]), Number(isoMatch[3]));
+    }
+
+    // Format DD-MM-YYYY, DD/MM/YYYY, DD.MM.YY
+    const dmyMatch = trimmed.match(/^(\d{1,2})[-\/.](\d{1,2})[-\/.](\d{2,4})$/);
+    if (dmyMatch) {
+      let y = Number(dmyMatch[3]);
+      if (dmyMatch[3].length === 2) y += 2000;
+      return validateYMD(y, Number(dmyMatch[2]), Number(dmyMatch[1]));
+    }
+
+    // Format teks Indonesia: mis. "8 Desember 2026" atau "Selasa, 08 Des 2026"
+    const monthsMap: Record<string, number> = {
+      jan: 1, januari: 1,
+      feb: 2, februari: 2, peb: 2, pebruari: 2,
+      mar: 3, maret: 3,
+      apr: 4, april: 4,
+      mei: 5, may: 5,
+      jun: 6, juni: 6,
+      jul: 7, juli: 7,
+      agu: 8, ags: 8, agustus: 8, aug: 8,
+      sep: 9, sept: 9, september: 9,
+      okt: 10, oktober: 10, oct: 10,
+      nov: 11, nop: 11, november: 11,
+      des: 12, desember: 12, dec: 12,
+    };
+    const indoMatch = trimmed.toLowerCase().match(/(\d{1,2})\s+([a-z]+)\s+(\d{4})/);
+    if (indoMatch && monthsMap[indoMatch[2]]) {
+      return validateYMD(Number(indoMatch[3]), monthsMap[indoMatch[2]], Number(indoMatch[1]));
+    }
+
+    return { valid: false, value: "" };
+  };
+
   const confirmUpload = async () => {
+    setUploadErrorMsg(null);
     if (!selectedKajian || (!previewUri && !editingFlyerId)) {
-      if (Platform.OS === "web") window.alert("Pilih kajian terlebih dahulu.");
-      else Alert.alert("Data belum lengkap", "Pilih kajian terlebih dahulu.");
+      const msg = "Pilih kajian terlebih dahulu.";
+      setUploadErrorMsg(msg);
+      if (Platform.OS === "web") window.alert(msg);
+      else Alert.alert("Data belum lengkap", msg);
+      return;
+    }
+
+    const parsedDate = parseTanggalInput(tanggalBerlaku);
+    if (!parsedDate.valid) {
+      const msg = "Format tanggal tidak valid. Silakan ketuk tombol 'Pilih dari Kalender' atau isi format DD-MM-YYYY (mis. 08-12-2026).";
+      setUploadErrorMsg(msg);
+      if (Platform.OS === "web") window.alert(msg);
+      else Alert.alert("Tanggal Tidak Valid", msg);
       return;
     }
 
@@ -167,39 +244,29 @@ export default function FlyerScreen() {
     // Simpan ke variable lokal SEBELUM async — state bisa berubah kapan saja
     const isEditing = !!editingFlyerId;
     const currentEditingId = editingFlyerId;
+    const finalTanggal = parsedDate.value;
 
     let success = false;
     let error: string | undefined = undefined;
     let pushResult: { sent: number; errors: number } | undefined = undefined;
 
-    console.log("[Flyer Upload] Starting...", { editingFlyerId: currentEditingId, selectedKajian, previewUri: previewUri?.substring(0, 80) });
-
-    const parseTanggal = (input: string) => {
-      const trimmed = input.trim();
-      if (!trimmed) return new Date().toISOString().split("T")[0];
-      if (/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) return trimmed;
-      const match = trimmed.match(/^(\d{1,2})[-\/.](\d{1,2})[-\/.](\d{2,4})$/);
-      if (match) {
-        let [_, day, month, year] = match;
-        day = day.padStart(2, "0");
-        month = month.padStart(2, "0");
-        if (year.length === 2) year = "20" + year;
-        return `${year}-${month}-${day}`;
-      }
-      return "";
-    };
-
-    const finalTanggal = parseTanggal(tanggalBerlaku);
+    console.log("[Flyer Upload] Starting...", {
+      editingFlyerId: currentEditingId,
+      selectedKajian,
+      finalTanggal,
+      hasPreloadedBase64: !!previewBase64?.base64,
+      previewUri: previewUri?.substring(0, 80),
+    });
 
     if (currentEditingId) {
-      // Cek apakah gambar diganti (URI berbeda dari original)
-      const newImageUri = (previewUri && previewUri !== originalImageUrl) ? previewUri : undefined;
+      const newImageUri = previewUri && previewUri !== originalImageUrl ? previewUri : undefined;
       const res = await FlyerService.updateFlyer(
         currentEditingId,
         selectedKajian,
         keterangan,
         finalTanggal,
-        newImageUri
+        newImageUri,
+        newImageUri ? previewBase64 : null
       );
       success = res.success;
       error = res.error;
@@ -213,7 +280,8 @@ export default function FlyerScreen() {
         selectedKajian,
         keterangan,
         finalTanggal,
-        user?.nama ?? "Admin"
+        user?.nama ?? "Admin",
+        previewBase64
       );
       success = res.success;
       error = res.error;
@@ -223,19 +291,19 @@ export default function FlyerScreen() {
     setUploading(false);
 
     if (success) {
-      // Reset form HANYA setelah sukses — jangan buang data user kalau gagal
       setShowUploadForm(false);
       setPreviewUri(null);
+      setPreviewBase64(null);
       setSelectedKajian("");
       setKeterangan("");
       setTanggalBerlaku("");
       setEditingFlyerId(null);
       setOriginalImageUrl(null);
+      setUploadErrorMsg(null);
 
       const action = isEditing ? "diperbarui" : "diupload";
       let msg = `Flyer berhasil ${action}.`;
 
-      // Tampilkan info push notification ke admin
       if (pushResult && !isEditing) {
         if (pushResult.sent > 0) {
           msg += `\n\n📨 Notifikasi terkirim ke ${pushResult.sent} perangkat.`;
@@ -248,7 +316,7 @@ export default function FlyerScreen() {
       console.log("[Flyer Upload] Success:", msg);
       if (Platform.OS === "web") window.alert(msg);
       else Alert.alert("Berhasil ✓", msg);
-      
+
       fetchFlyers();
       if (Platform.OS !== "web") {
         scheduleAllKajianReminders(user?.role).catch(() => {});
@@ -258,8 +326,8 @@ export default function FlyerScreen() {
           .catch(() => {});
       }
     } else {
-      // JANGAN reset form — biarkan user coba lagi tanpa isi ulang
-      const msg = error || "Terjadi kesalahan.";
+      const msg = error || "Terjadi kesalahan saat mengupload flyer.";
+      setUploadErrorMsg(msg);
       console.error("[Flyer Upload] Failed:", msg);
       if (Platform.OS === "web") window.alert("Gagal: " + msg);
       else Alert.alert("Gagal", msg);
@@ -269,11 +337,13 @@ export default function FlyerScreen() {
   const cancelUpload = () => {
     setShowUploadForm(false);
     setPreviewUri(null);
+    setPreviewBase64(null);
     setSelectedKajian("");
     setKeterangan("");
     setTanggalBerlaku("");
     setEditingFlyerId(null);
     setOriginalImageUrl(null);
+    setUploadErrorMsg(null);
   };
 
   const sortedFlyerList = useMemo(() => {
@@ -533,15 +603,84 @@ export default function FlyerScreen() {
               multiline
             />
 
-            {/* Tanggal Reschedule (Opsional) */}
-            <Text style={[styles.formLabel, { color: colors.foreground }]}>Tanggal Kajian / Reschedule (Opsional)</Text>
+            {/* Tanggal Kajian (Pilih dari Kalender atau ketik) */}
+            <Text style={[styles.formLabel, { color: colors.foreground }]}>Tanggal Kajian *</Text>
+            <Pressable
+              onPress={() => setShowDatePicker(true)}
+              style={({ pressed }) => [
+                styles.formSelect,
+                {
+                  backgroundColor: colors.card,
+                  borderColor: tanggalBerlaku ? colors.primary : colors.border,
+                  opacity: pressed ? 0.8 : 1,
+                },
+              ]}
+            >
+              <View style={{ flexDirection: "row", alignItems: "center", gap: 8, flex: 1 }}>
+                <Feather name="calendar" size={16} color={colors.primary} />
+                <Text
+                  style={[
+                    styles.formSelectText,
+                    { color: tanggalBerlaku ? colors.foreground : colors.mutedForeground },
+                  ]}
+                >
+                  {(() => {
+                    const parsed = parseTanggalInput(tanggalBerlaku);
+                    if (tanggalBerlaku && parsed.valid) {
+                      const d = parseDateStrToLocal(parsed.value);
+                      return d ? `${formatMasehi(d)} (${parsed.value})` : tanggalBerlaku;
+                    }
+                    return "Pilih tanggal dari kalender...";
+                  })()}
+                </Text>
+              </View>
+              <Feather name="chevron-right" size={16} color={colors.mutedForeground} />
+            </Pressable>
+
             <TextInput
               value={tanggalBerlaku}
-              onChangeText={setTanggalBerlaku}
-              placeholder="Contoh: 05-06-2026 atau 05/06/26"
+              onChangeText={(t) => {
+                setTanggalBerlaku(t);
+                setUploadErrorMsg(null);
+              }}
+              placeholder="Atau ketik manual: 08-12-2026 / 2026-12-08"
               placeholderTextColor={colors.mutedForeground}
-              style={[styles.formInput, { backgroundColor: colors.card, borderColor: colors.border, color: colors.foreground }]}
+              style={[
+                styles.formInput,
+                {
+                  backgroundColor: colors.card,
+                  borderColor: colors.border,
+                  color: colors.foreground,
+                  minHeight: 44,
+                  marginTop: 8,
+                },
+              ]}
             />
+
+            {uploadErrorMsg && (
+              <View
+                style={{
+                  marginTop: 12,
+                  padding: 12,
+                  borderRadius: 10,
+                  backgroundColor: colors.isDark ? "rgba(239,68,68,0.16)" : "#FEF2F2",
+                  borderWidth: 1,
+                  borderColor: colors.isDark ? "rgba(239,68,68,0.45)" : "#FECACA",
+                }}
+              >
+                <Text
+                  selectable
+                  style={{
+                    fontSize: 12,
+                    fontFamily: "Inter_500Medium",
+                    color: colors.isDark ? "#FCA5A5" : "#B91C1C",
+                    lineHeight: 18,
+                  }}
+                >
+                  ⚠️ {uploadErrorMsg}
+                </Text>
+              </View>
+            )}
 
             {/* Tombol Kirim */}
             <Pressable
@@ -599,6 +738,18 @@ export default function FlyerScreen() {
               </View>
             </View>
           </Modal>
+          {/* Modal Kalender Pilih Tanggal Kajian */}
+          <FullCalendarModal
+            visible={showDatePicker}
+            onClose={() => setShowDatePicker(false)}
+            kajianData={{ kajian: allKajianList, flyers: flyerList, batal: [] }}
+            mode="pick"
+            initialDate={parseDateStrToLocal(parseTanggalInput(tanggalBerlaku).value) || new Date()}
+            onSelectDate={(date) => {
+              setTanggalBerlaku(toDateStr(date));
+              setUploadErrorMsg(null);
+            }}
+          />
         </KeyboardAvoidingView>
       </Modal>
 
