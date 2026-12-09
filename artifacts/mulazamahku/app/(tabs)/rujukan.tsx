@@ -22,8 +22,9 @@ import { useAuth } from "@/context/AuthContext";
 import { Feather } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import { RujukanService } from "@/services/rujukanService";
+import { KajianTambahanService, KajianTambahan } from "@/services/kajianTambahanService";
 import { DUMMY_KAJIAN } from "@/services/dummyData";
-import { RujukanKitab } from "@/types";
+import { Kajian, RujukanKitab } from "@/types";
 
 export default function RujukanScreen({
   hideTopInset = false,
@@ -37,10 +38,21 @@ export default function RujukanScreen({
   const { user } = useAuth();
 
   const [rujukanList, setRujukanList] = useState<RujukanKitab[]>([]);
+  const [customKajian, setCustomKajian] = useState<KajianTambahan[]>([]);
   const [searchQuery, setSearchQuery] = useState("");
   const [loading, setLoading] = useState(true);
   const [uploading, setUploading] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
+
+  const allKajianList = useMemo(() => {
+    const deletedIds = customKajian.filter((d) => d.is_deleted).map((d) => d.id);
+    const activeCustom = customKajian.filter((d) => !d.is_deleted);
+    const customIds = activeCustom.map((c) => c.id);
+    const filteredDummy = DUMMY_KAJIAN.filter(
+      (d) => !customIds.includes(d.id) && !deletedIds.includes(d.id)
+    );
+    return [...filteredDummy, ...activeCustom] as Kajian[];
+  }, [customKajian]);
 
   // Urutkan kitab A-Z dan filter berdasarkan pencarian
   const filteredAndSortedList = useMemo(() => {
@@ -58,21 +70,25 @@ export default function RujukanScreen({
     return list;
   }, [rujukanList, searchQuery]);
 
-  // State form
+  // State form (mendukung mode tambah & edit)
   const [showForm, setShowForm] = useState(false);
+  const [editingId, setEditingId] = useState<string | null>(null);
   const [judulKitab, setJudulKitab] = useState("");
   const [penulis, setPenulis] = useState("");
   const [deskripsi, setDeskripsi] = useState("");
   const [selectedKajian, setSelectedKajian] = useState("");
   const [izinPenggunaan, setIzinPenggunaan] = useState(false);
   const [catatanIzin, setCatatanIzin] = useState("");
-  const [pdfUri, setPdfUri] = useState<string | null>(null);
-  const [pdfName, setPdfName] = useState("");
+  const [pdfUri, setPdfUri] = useState<string>("");
   const [showKajianPicker, setShowKajianPicker] = useState(false);
 
   const fetchRujukan = useCallback(async () => {
-    const data = await RujukanService.getAllRujukan();
+    const [data, kajianData] = await Promise.all([
+      RujukanService.getAllRujukan(),
+      KajianTambahanService.getAll().catch(() => [] as KajianTambahan[]),
+    ]);
     setRujukanList(data);
+    setCustomKajian(kajianData);
     setLoading(false);
   }, []);
 
@@ -86,13 +102,27 @@ export default function RujukanScreen({
     setRefreshing(false);
   };
 
-  const pickPdf = () => {
-    // Diganti dengan input manual URL untuk menghindari crash modul native (white screen)
+  const notifyMessage = (title: string, msg: string) => {
+    if (Platform.OS === "web") window.alert(msg);
+    else Alert.alert(title, msg);
+  };
+
+  const openEditForm = (item: RujukanKitab) => {
+    if (Platform.OS !== "web") Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    setEditingId(item.id);
+    setJudulKitab(item.judul_kitab || "");
+    setPenulis(item.penulis || "");
+    setDeskripsi(item.deskripsi || "");
+    setSelectedKajian(item.kajian_id || "");
+    setIzinPenggunaan(!!item.izin_penggunaan);
+    setCatatanIzin(item.catatan_izin || "");
+    setPdfUri(item.file_url || "");
+    setShowForm(true);
   };
 
   const submitRujukan = async () => {
     if (!judulKitab.trim()) {
-      Alert.alert("Data belum lengkap", "Judul kitab wajib diisi.");
+      notifyMessage("Data belum lengkap", "Judul kitab wajib diisi.");
       return;
     }
 
@@ -101,38 +131,74 @@ export default function RujukanScreen({
 
     setUploading(true);
 
-    const { success, error } = await RujukanService.addRujukan(
-      judulKitab,
-      penulis,
-      deskripsi,
-      selectedKajian || null,
-      izinPenggunaan,
-      catatanIzin,
-      user?.nama ?? "Anonim",
-      pdfUri || undefined
-    );
+    const isEditing = !!editingId;
+    const res = editingId
+      ? await RujukanService.updateRujukan(editingId, {
+          judulKitab,
+          penulis,
+          deskripsi,
+          kajianId: selectedKajian || null,
+          izinPenggunaan,
+          catatanIzin,
+          pdfUri: pdfUri.trim() || null,
+        })
+      : await RujukanService.addRujukan(
+          judulKitab,
+          penulis,
+          deskripsi,
+          selectedKajian || null,
+          izinPenggunaan,
+          catatanIzin,
+          user?.nama ?? "Anonim",
+          pdfUri.trim() || undefined
+        );
 
     setUploading(false);
 
-    if (success) {
-      Alert.alert("Berhasil ✓", "Rujukan kitab berhasil ditambahkan.");
+    if (res.success) {
+      notifyMessage(
+        "Berhasil ✓",
+        isEditing ? "Rujukan kitab berhasil diperbarui." : "Rujukan kitab berhasil ditambahkan."
+      );
       resetForm();
       fetchRujukan();
     } else {
-      Alert.alert("Gagal", error || "Terjadi kesalahan.");
+      notifyMessage("Gagal", res.error || "Terjadi kesalahan.");
+    }
+  };
+
+  const handleDeleteRujukan = (item: RujukanKitab) => {
+    const doDelete = async () => {
+      const { success, error } = await RujukanService.deleteRujukan(item.id);
+      if (success) {
+        if (Platform.OS !== "web") Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+        fetchRujukan();
+      } else {
+        notifyMessage("Gagal", error || "Gagal menghapus rujukan kitab.");
+      }
+    };
+
+    const confirmText = `Yakin ingin menghapus rujukan "${item.judul_kitab}"?`;
+    if (Platform.OS === "web") {
+      if (window.confirm(confirmText)) doDelete();
+    } else {
+      Alert.alert("Hapus Rujukan Kitab", confirmText, [
+        { text: "Batal", style: "cancel" },
+        { text: "Hapus", style: "destructive", onPress: doDelete },
+      ]);
     }
   };
 
   const resetForm = () => {
     setShowForm(false);
+    setEditingId(null);
     setJudulKitab("");
     setPenulis("");
     setDeskripsi("");
     setSelectedKajian("");
     setIzinPenggunaan(false);
     setCatatanIzin("");
-    setPdfUri(null);
-    setPdfName("");
+    setPdfUri("");
   };
 
   const openPdf = (url: string) => {
@@ -140,14 +206,15 @@ export default function RujukanScreen({
   };
 
   const getKajianTitle = (id: string) => {
-    const k = DUMMY_KAJIAN.find((x) => x.id === id);
+    const k = allKajianList.find((x) => x.id === id);
     return k ? k.judul : "";
   };
 
   const formatDate = (iso: string) =>
     new Date(iso).toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" });
 
-  const canAdd = user?.role === "pengajar" || user?.role === "admin";
+  // Hanya Admin, Pengajar, atau Developer yang boleh menambah / mengedit / menghapus rujukan kitab
+  const canManage = user?.role === "pengajar" || user?.role === "admin" || user?.isDeveloper === true;
 
   const renderRujukanItem = ({ item }: { item: RujukanKitab }) => (
     <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
@@ -162,6 +229,40 @@ export default function RujukanScreen({
               <Text style={[styles.cardAuthor, { color: colors.mutedForeground }]}>{item.penulis}</Text>
             ) : null}
           </View>
+          {canManage && (
+            <View style={{ flexDirection: "row", gap: 6 }}>
+              <Pressable
+                onPress={() => openEditForm(item)}
+                style={({ pressed }) => [
+                  styles.actionIconBtn,
+                  {
+                    backgroundColor: colors.isDark ? "rgba(255,255,255,0.08)" : "#F3F4F6",
+                    borderColor: colors.border,
+                    opacity: pressed ? 0.7 : 1,
+                  },
+                ]}
+                hitSlop={8}
+                accessibilityLabel="Edit rujukan kitab"
+              >
+                <Feather name="edit-2" size={14} color={colors.foreground} />
+              </Pressable>
+              <Pressable
+                onPress={() => handleDeleteRujukan(item)}
+                style={({ pressed }) => [
+                  styles.actionIconBtn,
+                  {
+                    backgroundColor: colors.isDark ? "rgba(239,68,68,0.16)" : "#FFF1F2",
+                    borderColor: colors.isDark ? "rgba(239,68,68,0.4)" : "#FECACA",
+                    opacity: pressed ? 0.7 : 1,
+                  },
+                ]}
+                hitSlop={8}
+                accessibilityLabel="Hapus rujukan kitab"
+              >
+                <Feather name="trash-2" size={14} color="#EF4444" />
+              </Pressable>
+            </View>
+          )}
         </View>
 
         {item.deskripsi ? (
@@ -262,15 +363,18 @@ export default function RujukanScreen({
         </View>
       </View>
 
-      {/* Tombol Tambah untuk Pengajar & Admin */}
-      {canAdd && (
+      {/* Tombol Tambah untuk Pengajar, Admin, & Developer */}
+      {canManage && (
         <View style={{ paddingHorizontal: 20, marginBottom: 16 }}>
           <Pressable
             style={({ pressed }) => [
               styles.uploadBtn,
               { backgroundColor: colors.primary, opacity: pressed ? 0.85 : 1 },
             ]}
-            onPress={() => setShowForm(true)}
+            onPress={() => {
+              resetForm();
+              setShowForm(true);
+            }}
           >
             <Feather name="plus-circle" size={18} color="#FFFFFF" />
             <Text style={styles.uploadBtnText}>Tambah Rujukan Baru</Text>
@@ -325,7 +429,9 @@ export default function RujukanScreen({
             <Pressable onPress={resetForm} hitSlop={8}>
               <Feather name="x" size={22} color={colors.foreground} />
             </Pressable>
-            <Text style={[styles.modalTitle, { color: colors.foreground }]}>Tambah Rujukan</Text>
+            <Text style={[styles.modalTitle, { color: colors.foreground }]}>
+              {editingId ? "Edit Rujukan Kitab" : "Tambah Rujukan"}
+            </Text>
             <View style={{ width: 22 }} />
           </View>
 
@@ -398,13 +504,32 @@ export default function RujukanScreen({
               style={[styles.formInput, { backgroundColor: colors.card, borderColor: colors.border, color: colors.foreground, minHeight: 44 }]}
             />
 
-            {/* Upload PDF */}
-            <Text style={[styles.formLabel, { color: colors.foreground }]}>Link / URL File Kitab (Opsional)</Text>
+            {/* Link / URL File Kitab */}
+            <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginTop: 12, marginBottom: 6 }}>
+              <Text style={[styles.formLabel, { color: colors.foreground, marginTop: 0, marginBottom: 0 }]}>
+                Link / URL File Kitab (Opsional)
+              </Text>
+              {pdfUri.trim().length > 0 && (
+                <Pressable
+                  onPress={() => setPdfUri("")}
+                  style={({ pressed }) => [{ flexDirection: "row", alignItems: "center", gap: 4, opacity: pressed ? 0.6 : 1 }]}
+                  hitSlop={8}
+                >
+                  <Feather name="x-circle" size={13} color="#EF4444" />
+                  <Text style={{ fontSize: 12, fontFamily: "Inter_600SemiBold", color: "#EF4444" }}>
+                    Hapus Link
+                  </Text>
+                </Pressable>
+              )}
+            </View>
             <TextInput
-              value={pdfUri || ""}
+              value={pdfUri}
               onChangeText={setPdfUri}
               placeholder="Masukkan link PDF (Google Drive, dll)..."
               placeholderTextColor={colors.mutedForeground}
+              autoCapitalize="none"
+              autoCorrect={false}
+              keyboardType="url"
               style={[styles.formInput, { backgroundColor: colors.card, borderColor: colors.border, color: colors.foreground, minHeight: 44 }]}
             />
 
@@ -422,7 +547,9 @@ export default function RujukanScreen({
               ) : (
                 <>
                   <Feather name="save" size={18} color="#FFFFFF" />
-                  <Text style={styles.sendBtnText}>Simpan Rujukan</Text>
+                  <Text style={styles.sendBtnText}>
+                    {editingId ? "Simpan Perubahan" : "Simpan Rujukan"}
+                  </Text>
                 </>
               )}
             </Pressable>
@@ -447,14 +574,14 @@ export default function RujukanScreen({
                       Tidak terkait kajian tertentu
                     </Text>
                   </Pressable>
-                  {DUMMY_KAJIAN.filter((k) => k.status === "aktif").map((k) => (
+                  {allKajianList.map((k) => (
                     <Pressable
                       key={k.id}
                       style={({ pressed }) => [styles.pickerItem, { borderBottomColor: colors.border, backgroundColor: pressed ? colors.highlight : "transparent" }]}
                       onPress={() => { setSelectedKajian(k.id); setShowKajianPicker(false); }}
                     >
                       <Text style={[styles.pickerItemText, { color: colors.foreground }]}>{k.judul}</Text>
-                      <Text style={[styles.pickerItemSub, { color: colors.mutedForeground }]}>{k.ustadz}</Text>
+                      <Text style={[styles.pickerItemSub, { color: colors.mutedForeground }]}>{k.hari} · {k.lokasi}</Text>
                     </Pressable>
                   ))}
                 </ScrollView>
@@ -499,6 +626,14 @@ const styles = StyleSheet.create({
   card: { borderRadius: 14, borderWidth: 1, overflow: "hidden", marginBottom: 16 },
   cardBody: { padding: 16 },
   cardTopRow: { flexDirection: "row", alignItems: "flex-start", gap: 12, marginBottom: 10 },
+  actionIconBtn: {
+    width: 32,
+    height: 32,
+    borderRadius: 8,
+    borderWidth: 1,
+    alignItems: "center",
+    justifyContent: "center",
+  },
   bookIcon: { width: 44, height: 44, borderRadius: 12, alignItems: "center", justifyContent: "center" },
   cardTitle: { fontSize: 16, fontFamily: "Inter_700Bold", lineHeight: 22 },
   cardAuthor: { fontSize: 13, fontFamily: "Inter_500Medium", marginTop: 2 },
