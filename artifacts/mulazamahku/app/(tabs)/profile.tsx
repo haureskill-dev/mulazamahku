@@ -323,7 +323,7 @@ export default function ProfileScreen() {
       <View
         style={[
           styles.profileHeader,
-          { backgroundColor: colors.primary, paddingTop: topInset + 16 },
+          { backgroundColor: colors.isDark ? colors.header : colors.primary, paddingTop: topInset + 16 },
         ]}
       >
         <View style={styles.logoContainer}>

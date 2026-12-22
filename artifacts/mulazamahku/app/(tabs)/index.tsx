@@ -163,7 +163,7 @@ function MarqueeText({ colors, width }: { colors: any; width: number }) {
     <View
       style={{
         overflow: "hidden",
-        backgroundColor: colors.primary,
+        backgroundColor: colors.isDark ? colors.header : colors.primary,
         paddingTop: Platform.OS === "web" ? 12 : 12,
         paddingBottom: 12,
         borderBottomWidth: 2,
@@ -394,7 +394,7 @@ export default function BerandaScreen() {
       {/* Sticky Tanggal Hari Ini (freeze di atas saat user scroll ke bawah) */}
       {showStickyDate && (
         <LinearGradient
-          colors={colors.isDark ? [colors.header, colors.headerAlt] : [colors.primary, colors.secondary]}
+          colors={colors.isDark ? [colors.header, colors.header] : [colors.primary, colors.secondary]}
           start={{ x: 0, y: 0 }}
           end={{ x: 1, y: 0 }}
           style={[
@@ -446,13 +446,13 @@ export default function BerandaScreen() {
         }}
       >
         {/* ── Tulisan Berjalan (Paling Atas) ───────────────────────── */}
-        <View style={{ paddingTop: insets.top, backgroundColor: colors.primary }}>
+        <View style={{ paddingTop: insets.top, backgroundColor: colors.isDark ? colors.header : colors.primary }}>
           <MarqueeText colors={colors} width={width} />
         </View>
 
         {/* ── Header navy (User) ─────────────────────────────────────── */}
         <LinearGradient
-          colors={colors.isDark ? [colors.header, colors.headerAlt] : [colors.primary, colors.secondary]}
+          colors={colors.isDark ? [colors.header, colors.header] : [colors.primary, colors.secondary]}
           start={{ x: 0, y: 0 }}
           end={{ x: 1, y: 1 }}
           style={[styles.headerSection, { paddingTop: 18 }]}
@@ -602,7 +602,11 @@ export default function BerandaScreen() {
 
           {/* Motif silhouette masjid gold di bawah header */}
           <View style={styles.mosqueWrapper}>
-            <MosqueDecoration width={width} goldColor={colors.gold} opacity={0.85} />
+            <MosqueDecoration
+              width={width}
+              goldColor={colors.isDark ? colors.gold : "#E8CE86"}
+              opacity={colors.isDark ? 0.9 : 0.96}
+            />
           </View>
         </LinearGradient>
 

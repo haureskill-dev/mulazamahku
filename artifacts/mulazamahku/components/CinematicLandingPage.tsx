@@ -10,7 +10,7 @@ import {
   useWindowDimensions,
   View,
 } from "react-native";
-import Svg, { Circle, G, Line, Rect } from "react-native-svg";
+import Svg, { Circle } from "react-native-svg";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Feather } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
@@ -480,28 +480,6 @@ export function CinematicLandingPage({ onEnter }: Props) {
               strokeOpacity="0.48"
               fill="none"
             />
-            {/* Bintang geometri Islami 8 sudut lembut */}
-            <G opacity="0.26">
-              <Rect
-                x="110"
-                y="110"
-                width="180"
-                height="180"
-                stroke="#D8BF84"
-                strokeWidth="1"
-                fill="none"
-              />
-              <Rect
-                x="110"
-                y="110"
-                width="180"
-                height="180"
-                stroke="#D8BF84"
-                strokeWidth="1"
-                fill="none"
-                transform="rotate(45 200 200)"
-              />
-            </G>
           </Svg>
         </Animated.View>
 
@@ -526,10 +504,6 @@ export function CinematicLandingPage({ onEnter }: Props) {
               strokeDasharray="3 16"
               fill="none"
             />
-            <Line x1="150" y1="6" x2="150" y2="20" stroke="#D8BF84" strokeWidth="1.5" />
-            <Line x1="150" y1="280" x2="150" y2="294" stroke="#D8BF84" strokeWidth="1.5" />
-            <Line x1="6" y1="150" x2="20" y2="150" stroke="#D8BF84" strokeWidth="1.5" />
-            <Line x1="280" y1="150" x2="294" y2="150" stroke="#D8BF84" strokeWidth="1.5" />
           </Svg>
         </Animated.View>
 
