@@ -1,97 +1,99 @@
 /**
- * Palet warna Mulazamahku — terinspirasi langsung dari warna logo asli:
- *   • Biru Safir Klasik Logo : #00518A (diperhalus agar lembut & tidak generic AI)
- *   • Abu-abu Halus Lingkaran: #E6E6E6 (nuansa mist tenang pada border/surface)
- *   • Putih Bersih           : #FFFFFF
- *   • Aksen Champagne Emas   : #BFA15F (redup & elegan ala editorial Pinterest)
+ * Palet warna Mulazamahku — kombinasi Pinterest Editorial + warna logo asli:
+ *   • Warm Linen Cream       : #F7F4EE (latar hangat, tenang, & elegan)
+ *   • Crisp White Card       : #FFFFFF (kontras bersih & airy)
+ *   • Logo Sapphire Blue     : #0F4C7A (berakar dari #00518A logo asli)
+ *   • Dove-Gray Hairline     : #E5DFD5 / #EEF2F5 (senada ring abu-abu #E6E6E6 logo)
+ *   • Muted Champagne Sand   : #BFA065 (aksen hangat ala board Pinterest)
+ *   • Warm Charcoal-Navy Ink : #202A36 (lebih lembut daripada hitam pekat)
  */
 
 const light = {
-  text: "#172534",
-  tint: "#16466E",
+  text: "#202A36",
+  tint: "#0F4C7A",
 
-  background: "#F3F5F7",        // mist abu-abu lembut senada lingkaran dalam logo (#E6E6E6)
-  foreground: "#172534",
+  background: "#F7F4EE",        // warm linen cream ala Pinterest
+  foreground: "#202A36",
 
   card: "#FFFFFF",
-  cardForeground: "#172534",
+  cardForeground: "#202A36",
 
-  primary: "#16466E",           // biru safir logo yang diperhalus — dekat dengan navy sebelumnya
+  primary: "#0F4C7A",           // sapphire logo asli yang diperhalus
   primaryForeground: "#FFFFFF",
 
-  secondary: "#2B6491",         // biru slate lembut untuk gradasi yang harmonis
+  secondary: "#326E9B",         // coastal denim blue yang lembut
   secondaryForeground: "#FFFFFF",
 
-  gold: "#BFA15F",              // champagne antique gold (tidak mencolok)
-  goldLight: "#F3EAD6",         // krem emas lembut untuk chip/badge
-  goldForeground: "#4D3B12",    // teks kontras di atas krem emas
+  gold: "#BFA065",              // muted champagne sand
+  goldLight: "#F4ECDB",         // butter-cream lembut untuk chip/badge
+  goldForeground: "#59461E",
 
-  muted: "#E6E8EC",             // senada langsung dengan ring abu-abu logo (#E6E6E6)
-  mutedForeground: "#687788",   // slate blue-gray nyaman dibaca
+  muted: "#EBE7DF",             // warm parchment-gray
+  mutedForeground: "#746F68",   // warm taupe-slate lembut & nyaman dibaca
 
-  accent: "#C4CED7",
-  accentForeground: "#172534",
+  accent: "#DDD5C7",            // warm sandstone
+  accentForeground: "#202A36",
 
-  destructive: "#B8504A",       // terracotta rose lembut
+  destructive: "#B95D56",       // soft dusty terracotta
   destructiveForeground: "#FFFFFF",
 
-  border: "#D8E0E7",            // hairline abu-abu halus senada logo
-  input: "#D8E0E7",
+  border: "#E5DFD5",            // hairline linen halus
+  input: "#E5DFD5",
 
-  surface: "#F8F9FB",
-  highlight: "#EAF0F5",         // biru kabut tipis untuk hover/aksen lembut
+  surface: "#FAF8F4",           // soft alabaster
+  highlight: "#EEF2F5",         // dove-blue mist senada ring abu-abu logo (#E6E6E6)
 
-  // Warna header (area biru logo bergradasi lembut)
-  header: "#133C5E",
-  headerAlt: "#255B85",
+  // Warna header (sapphire bergradasi lembut)
+  header: "#0F4C7A",
+  headerAlt: "#25628E",
   // Warna teks/ikon aksen di atas background terang
-  accentText: "#16466E",
+  accentText: "#164B73",
 };
 
 const dark: typeof light = {
-  text: "#E8EEF3",
-  tint: "#8AB9DE",
+  text: "#EFECE6",
+  tint: "#98C1DE",
 
-  background: "#0E1924",        // midnight sapphire tenang
-  foreground: "#E8EEF3",
+  background: "#121820",        // warm charcoal-sapphire
+  foreground: "#EFECE6",
 
-  card: "#162636",
-  cardForeground: "#E8EEF3",
+  card: "#1D2733",
+  cardForeground: "#EFECE6",
 
-  primary: "#2F6B9B",           // biru logo lembut agar tetap terbaca & hangat di malam hari
+  primary: "#3A76A3",           // denim sapphire lembut
   primaryForeground: "#FFFFFF",
 
-  secondary: "#23537A",
+  secondary: "#28597F",
   secondaryForeground: "#FFFFFF",
 
-  gold: "#D4B776",              // champagne emas lembut
-  goldLight: "#352D1B",
-  goldForeground: "#F3E6C4",
+  gold: "#D5BA82",              // warm champagne sand
+  goldLight: "#373022",
+  goldForeground: "#F2E5C7",
 
-  muted: "#1D2F40",
-  mutedForeground: "#8FA0B0",
+  muted: "#252E39",
+  mutedForeground: "#99A1AA",
 
-  accent: "#293F53",
-  accentForeground: "#E8EEF3",
+  accent: "#343F4C",
+  accentForeground: "#EFECE6",
 
-  destructive: "#D97770",
+  destructive: "#D9817A",
   destructiveForeground: "#FFFFFF",
 
-  border: "#24384B",
-  input: "#24384B",
+  border: "#2C3744",
+  input: "#2C3744",
 
-  surface: "#12202E",
-  highlight: "#1A2F42",
+  surface: "#171F29",
+  highlight: "#22303F",
 
-  header: "#0D1F30",
-  headerAlt: "#1A3B58",
-  accentText: "#8AB9DE",
+  header: "#122638",
+  headerAlt: "#1F3E58",
+  accentText: "#98C1DE",
 };
 
 const colors = {
   light,
   dark,
-  radius: 14,
+  radius: 16,
 };
 
 export default colors;

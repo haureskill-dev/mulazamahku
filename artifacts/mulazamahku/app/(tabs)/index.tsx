@@ -980,8 +980,8 @@ export default function BerandaScreen() {
                             <LinearGradient
                               colors={
                                 colors.isDark
-                                  ? ["rgba(217,180,67,0.18)", "rgba(217,180,67,0.03)"]
-                                  : ["rgba(245,230,163,0.58)", "rgba(255,251,235,0.18)"]
+                                  ? ["rgba(213,186,130,0.18)", "rgba(213,186,130,0.03)"]
+                                  : ["rgba(244,236,219,0.82)", "rgba(255,253,248,0.28)"]
                               }
                               start={{ x: 0, y: 0 }}
                               end={{ x: 1, y: 0 }}
@@ -1506,10 +1506,15 @@ const styles = StyleSheet.create({
 
   // Highlight card
   highlightCard: {
-    borderRadius: 16,
+    borderRadius: 18,
     borderWidth: 1,
     marginBottom: 30,
     overflow: "hidden",
+    shadowColor: "#202A36",
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.05,
+    shadowRadius: 12,
+    elevation: 2,
   },
   highlightTopBar: {
     height: 3,
@@ -1566,10 +1571,15 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   bentoCard: {
-    borderRadius: 16,
+    borderRadius: 18,
     borderWidth: 1,
     overflow: "hidden",
     marginBottom: 4,
+    shadowColor: "#202A36",
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.04,
+    shadowRadius: 10,
+    elevation: 1,
   },
   bentoHeader: {
     flexDirection: "row",
@@ -1640,10 +1650,15 @@ const styles = StyleSheet.create({
   // Flyers
   flyerCard: {
     width: 280,
-    borderRadius: 12,
+    borderRadius: 16,
     borderWidth: 1,
     overflow: "hidden",
-    backgroundColor: "rgba(0,0,0,0.02)",
+    backgroundColor: "rgba(32,42,54,0.02)",
+    shadowColor: "#202A36",
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.05,
+    shadowRadius: 10,
+    elevation: 2,
   },
   flyerImage: {
     width: "100%",

@@ -43,7 +43,7 @@ const SCENES: MotionScene[] = [
   {
     id: "opening",
     tag: "MUHASABAH PENUNTUT ILMU",
-    bgColor: "#0E2235",
+    bgColor: "#123047",
     durationMs: 6500,
     isOpening: true,
     headline:
@@ -62,7 +62,7 @@ const SCENES: MotionScene[] = [
   {
     id: "keteguhan",
     tag: "RAHASIA KETEGUHAN · MULAZAMAH",
-    bgColor: "#132D46",
+    bgColor: "#1B3C54",
     durationMs: 7500,
     headline:
       "Mengapa para ulama kokoh di atas ilmu? Karena mereka menetap lama bersama guru yang membimbing dari ilmu dasar hingga puncak.",
@@ -84,7 +84,7 @@ const SCENES: MotionScene[] = [
   {
     id: "tiga-jengkal",
     tag: "TIGA JENGKAL ILMU & KESABARAN",
-    bgColor: "#0F2A3B",
+    bgColor: "#213B4E",
     durationMs: 8500,
     headline:
       "Di jengkal manakah hati kita berada hari ini? Semakin dalam ilmu seorang penuntut ilmu, semakin lapang tawadhunya.",
@@ -102,7 +102,7 @@ const SCENES: MotionScene[] = [
   {
     id: "adab",
     tag: "ADAB & KELAPANGAN HATI",
-    bgColor: "#172B42",
+    bgColor: "#1C3446",
     durationMs: 7000,
     headline:
       "Bagaimana menjaga adab kepada sang guru, menjauhi fanatisme buta, serta tetap istiqomah meraih ilmu semampu kita?",
@@ -121,7 +121,7 @@ const SCENES: MotionScene[] = [
   {
     id: "waktu",
     tag: "KEBERKAHAN WAKTU & USIA",
-    bgColor: "#102B34",
+    bgColor: "#17323F",
     durationMs: 6500,
     headline:
       "Merasa waktu selalu sempit di tengah kesibukan? Ingatlah siapa Pemilik waktu dan mohonlah keberkahan usia kepada-Nya.",
@@ -137,7 +137,7 @@ const SCENES: MotionScene[] = [
   {
     id: "solusi",
     tag: "SOLUSI & SAHABAT SATU VISI",
-    bgColor: "#0D2032",
+    bgColor: "#122B3E",
     durationMs: 9000,
     isFinal: true,
     headline:
