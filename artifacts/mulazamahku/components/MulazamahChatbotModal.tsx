@@ -22,6 +22,7 @@ import {
   OJEK_CONTACTS,
   PENGAJAR_PROFILES,
 } from "@/services/dummyData";
+import { OjekService } from "@/services/ojekService";
 import { ProgressService } from "@/services/progressService";
 import { isKajianOnDate } from "@/utils/kajianSchedule";
 import { formatMasehi, formatHijri, toDateStr, parseDateStr } from "@/utils/dates";
@@ -238,18 +239,21 @@ export function MulazamahChatbotModal({
       };
     }
 
-    // 2. Tanya Ojek Muslimah
-    if (/\b(ojek|antar|jemput|kendaraan|transport)\b/.test(q)) {
-      const drivers = OJEK_CONTACTS.map((d) => `• ${d.nama} (+${d.phone})`).join("\n");
+    // 2. Tanya Ojek / Mobil Muslimah
+    if (/\b(ojek|mobil|antar|jemput|kendaraan|transport|driver)\b/.test(q)) {
+      const liveDrivers = await OjekService.getAllDrivers().catch(() => OJEK_CONTACTS);
+      const drivers = liveDrivers
+        .map((d) => `• ${d.nama} [${d.jenis === "mobil" ? "Mobil" : "Motor"}] (+${d.phone})`)
+        .join("\n");
       return {
         id: `${Date.now()}-bot`,
         sender: "bot",
-        text: `Layanan Ojek Muslimah Mulazamahku:\n\n${drivers}\n\nKlik tombol di bawah untuk langsung menghubungi via WhatsApp:`,
-        actions: OJEK_CONTACTS.map((d) => ({
-          label: `Pesan WA ${d.nama}`,
+        text: `Layanan Ojek & Mobil Muslimah Mulazamahku:\n\n${drivers}\n\nKlik tombol di bawah untuk langsung menghubungi via WhatsApp:`,
+        actions: liveDrivers.map((d) => ({
+          label: `Pesan WA ${d.nama} (${d.jenis === "mobil" ? "Mobil" : "Motor"})`,
           type: "wa",
           phone: d.phone,
-          waText: `Assalamu'alaikum ${d.nama}, saya ingin memesan layanan Ojek Muslimah untuk menuju lokasi kajian.`,
+          waText: `Assalamu'alaikum ${d.nama}, saya ingin memesan layanan ${d.jenis === "mobil" ? "Mobil Muslimah" : "Ojek Muslimah"} untuk menuju lokasi kajian.`,
         })),
       };
     }

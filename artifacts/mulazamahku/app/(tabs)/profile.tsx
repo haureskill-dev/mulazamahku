@@ -773,7 +773,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 6,
-    backgroundColor: "rgba(201,162,39,0.25)",
+    backgroundColor: "rgba(191,161,95,0.22)",
     paddingHorizontal: 14,
     paddingVertical: 5,
     borderRadius: 20,
@@ -783,7 +783,7 @@ const styles = StyleSheet.create({
   roleBadgeText: {
     fontSize: 12,
     fontFamily: "Inter_600SemiBold",
-    color: "#C9A227",
+    color: "#DFC892",
   },
   statsCard: {
     flexDirection: "row",

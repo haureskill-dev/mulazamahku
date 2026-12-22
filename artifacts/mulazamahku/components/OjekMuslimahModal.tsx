@@ -1,7 +1,8 @@
-import { Feather } from "@expo/vector-icons";
+import { Feather, Ionicons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
-import React, { useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import {
+  Alert,
   Linking,
   Modal,
   Platform,
@@ -12,8 +13,11 @@ import {
   TextInput,
   View,
 } from "react-native";
+import { useAuth } from "@/context/AuthContext";
 import { useColors } from "@/hooks/useColors";
 import { DUMMY_KAJIAN, OJEK_CONTACTS } from "@/services/dummyData";
+import { OjekService } from "@/services/ojekService";
+import { OjekMuslimahContact } from "@/types";
 
 // Lokasi unik dari semua kajian
 const LOKASI_KAJIAN = Array.from(
@@ -33,14 +37,43 @@ export function OjekMuslimahModal({
   defaultTujuan,
 }: OjekMuslimahModalProps) {
   const colors = useColors();
+  const { user } = useAuth();
+  const isAdmin = user?.role === "admin";
+
   const [step, setStep] = useState<"pilih_tujuan" | "pilih_driver">("pilih_tujuan");
   const [tujuan, setTujuan] = useState(defaultTujuan ?? "");
   const [customTujuan, setCustomTujuan] = useState("");
+
+  const [drivers, setDrivers] = useState<OjekMuslimahContact[]>(
+    OJEK_CONTACTS.map((d) => ({ ...d, jenis: d.jenis ?? "motor" }))
+  );
+  const [showAddForm, setShowAddForm] = useState(false);
+  const [newNama, setNewNama] = useState("");
+  const [newPhone, setNewPhone] = useState("");
+  const [newJenis, setNewJenis] = useState<"motor" | "mobil">("mobil");
+  const [newCatatan, setNewCatatan] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [formMsg, setFormMsg] = useState<string | null>(null);
+
+  const loadDrivers = useCallback(async () => {
+    const list = await OjekService.getAllDrivers();
+    setDrivers(list);
+  }, []);
+
+  const resetAddForm = () => {
+    setNewNama("");
+    setNewPhone("");
+    setNewJenis("mobil");
+    setNewCatatan("");
+    setFormMsg(null);
+    setShowAddForm(false);
+  };
 
   const resetAndClose = () => {
     setStep("pilih_tujuan");
     setTujuan(defaultTujuan ?? "");
     setCustomTujuan("");
+    resetAddForm();
     onClose();
   };
 
@@ -57,43 +90,217 @@ export function OjekMuslimahModal({
     setStep("pilih_driver");
   };
 
-  const openWhatsApp = async (phone: string, nama: string) => {
-    if (Platform.OS !== "web") Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+  const notify = (title: string, msg: string) => {
+    if (Platform.OS === "web") window.alert(msg);
+    else Alert.alert(title, msg);
+  };
 
+  const handleSaveDriver = async () => {
+    setFormMsg(null);
+    if (!newNama.trim()) {
+      setFormMsg("Nama driver wajib diisi.");
+      return;
+    }
+    const cleanPhone = OjekService.normalizePhone(newPhone);
+    if (!cleanPhone || cleanPhone.length < 10) {
+      setFormMsg("Masukkan nomor WhatsApp yang valid (mis. 081234567890).");
+      return;
+    }
+
+    setSaving(true);
+    const res = await OjekService.addDriver(
+      {
+        nama: newNama.trim(),
+        phone: cleanPhone,
+        jenis: newJenis,
+        catatan: newCatatan.trim() || undefined,
+      },
+      user?.email || user?.nama
+    );
+    setSaving(false);
+
+    if (!res.success) {
+      setFormMsg(res.error || "Gagal menambahkan driver.");
+      return;
+    }
+
+    setDrivers(res.drivers);
+    if (Platform.OS !== "web") Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    resetAddForm();
+
+    if (!res.syncedToCloud && res.missingTable) {
+      notify(
+        "Tersimpan Lokal",
+        "Driver berhasil ditambahkan di perangkat ini. Agar tersinkron ke semua HP & Web, jalankan file supabase_ojek_migration.sql di Supabase SQL Editor."
+      );
+    } else if (!res.syncedToCloud) {
+      notify(
+        "Tersimpan Lokal",
+        `Driver berhasil ditambahkan secara lokal (belum tersinkron ke server: ${res.error || "koneksi"}).`
+      );
+    }
+  };
+
+  const handleDeleteDriver = (driver: OjekMuslimahContact) => {
+    const confirmText = `Hapus driver "${driver.nama}" dari daftar?`;
+    const doDelete = async () => {
+      const res = await OjekService.deleteDriver(driver.id);
+      setDrivers(res.drivers);
+      if (Platform.OS !== "web") Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    };
+
+    if (Platform.OS === "web") {
+      if (window.confirm(confirmText)) doDelete();
+    } else {
+      Alert.alert("Hapus Driver", confirmText, [
+        { text: "Batal", style: "cancel" },
+        { text: "Hapus", style: "destructive", onPress: doDelete },
+      ]);
+    }
+  };
+
+  const openWhatsApp = async (driver: OjekMuslimahContact) => {
+    if (Platform.OS !== "web") Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    const layanan = driver.jenis === "mobil" ? "mobil muslimah" : "ojek";
     const pesan = encodeURIComponent(
-      `Assalamu'alaikum ${nama},\n\nSaya ingin pesan ojek ke:\n📍 ${tujuan}\n\nMohon infonya, apakah bisa? Jazakillahu khairan.`
+      `Assalamu'alaikum ${driver.nama},\n\nSaya ingin pesan ${layanan} ke:\n📍 ${tujuan}\n\nMohon infonya, apakah bisa? Jazakillahu khairan.`
     );
 
     if (Platform.OS === "web" && typeof window !== "undefined") {
-      window.open(`https://api.whatsapp.com/send?phone=${phone}&text=${pesan}`, "_blank");
+      window.open(`https://api.whatsapp.com/send?phone=${driver.phone}&text=${pesan}`, "_blank");
     } else if (Platform.OS === "android") {
-      // Intent URI langsung ke WhatsApp biasa (com.whatsapp), bukan WA Business
-      const intentUrl = `intent://send?phone=${phone}&text=${pesan}#Intent;scheme=whatsapp;package=com.whatsapp;end`;
+      const intentUrl = `intent://send?phone=${driver.phone}&text=${pesan}#Intent;scheme=whatsapp;package=com.whatsapp;end`;
       try {
         await Linking.openURL(intentUrl);
       } catch {
-        // Fallback jika WA biasa tidak terinstall
-        await Linking.openURL(`https://api.whatsapp.com/send?phone=${phone}&text=${pesan}`);
+        await Linking.openURL(`https://api.whatsapp.com/send?phone=${driver.phone}&text=${pesan}`);
       }
     } else {
-      // iOS
-      await Linking.openURL(`https://api.whatsapp.com/send?phone=${phone}&text=${pesan}`);
+      await Linking.openURL(`https://api.whatsapp.com/send?phone=${driver.phone}&text=${pesan}`);
     }
 
     resetAndClose();
   };
 
-  // Jika dari detail kajian, langsung ke pilih driver
-  React.useEffect(() => {
-    if (visible && defaultTujuan) {
-      setTujuan(defaultTujuan);
-      setStep("pilih_driver");
-    } else if (visible) {
-      setStep("pilih_tujuan");
-      setTujuan("");
-      setCustomTujuan("");
+  useEffect(() => {
+    if (visible) {
+      loadDrivers();
+      setShowAddForm(false);
+      setFormMsg(null);
+      if (defaultTujuan) {
+        setTujuan(defaultTujuan);
+        setStep("pilih_driver");
+      } else {
+        setStep("pilih_tujuan");
+        setTujuan("");
+        setCustomTujuan("");
+      }
     }
-  }, [visible, defaultTujuan]);
+  }, [visible, defaultTujuan, loadDrivers]);
+
+  const motorDrivers = drivers.filter((d) => d.jenis !== "mobil");
+  const mobilDrivers = drivers.filter((d) => d.jenis === "mobil");
+
+  const renderDriverCard = (driver: OjekMuslimahContact) => {
+    const isMobil = driver.jenis === "mobil";
+    return (
+      <Pressable
+        key={driver.id}
+        onPress={() => openWhatsApp(driver)}
+        style={({ pressed }) => [
+          styles.driverCard,
+          {
+            backgroundColor: pressed ? colors.highlight : colors.surface,
+            borderColor: colors.border,
+          },
+        ]}
+      >
+        <View
+          style={[
+            styles.driverAvatar,
+            {
+              backgroundColor: isMobil
+                ? colors.isDark
+                  ? "rgba(47,107,155,0.3)"
+                  : "#E4EFF7"
+                : colors.isDark
+                ? "rgba(37,211,102,0.18)"
+                : "#E6F6EC",
+            },
+          ]}
+        >
+          <Ionicons
+            name={isMobil ? "car-outline" : "bicycle-outline"}
+            size={20}
+            color={isMobil ? colors.accentText : colors.isDark ? "#6EE7B7" : "#15803D"}
+          />
+        </View>
+        <View style={{ flex: 1 }}>
+          <View style={styles.driverNameRow}>
+            <Text style={[styles.driverName, { color: colors.foreground }]} numberOfLines={1}>
+              {driver.nama}
+            </Text>
+            <View
+              style={[
+                styles.jenisBadge,
+                {
+                  backgroundColor: isMobil
+                    ? colors.isDark
+                      ? "rgba(212,183,118,0.18)"
+                      : colors.goldLight
+                    : colors.highlight,
+                },
+              ]}
+            >
+              <Text
+                style={[
+                  styles.jenisBadgeText,
+                  { color: isMobil ? colors.goldForeground : colors.accentText },
+                ]}
+              >
+                {isMobil ? "Mobil" : "Motor"}
+              </Text>
+            </View>
+          </View>
+          <Text style={[styles.driverPhone, { color: colors.mutedForeground }]}>
+            +{driver.phone.replace(/^62/, "62 ")}
+          </Text>
+          {driver.catatan ? (
+            <Text style={[styles.driverNote, { color: colors.mutedForeground }]} numberOfLines={1}>
+              {driver.catatan}
+            </Text>
+          ) : null}
+        </View>
+
+        {isAdmin && (
+          <Pressable
+            onPress={(e) => {
+              e.stopPropagation();
+              handleDeleteDriver(driver);
+            }}
+            hitSlop={8}
+            style={({ pressed }) => [
+              styles.deleteDriverBtn,
+              {
+                borderColor: colors.border,
+                backgroundColor: pressed
+                  ? "rgba(184,80,74,0.16)"
+                  : colors.isDark
+                  ? "rgba(255,255,255,0.04)"
+                  : "#FAF5F5",
+              },
+            ]}
+          >
+            <Feather name="trash-2" size={14} color={colors.destructive} />
+          </Pressable>
+        )}
+
+        <View style={[styles.waBtn, { backgroundColor: "#25A35A" }]}>
+          <Feather name="send" size={14} color="#FFF" />
+        </View>
+      </Pressable>
+    );
+  };
 
   return (
     <Modal
@@ -116,6 +323,7 @@ export function OjekMuslimahModal({
               <Pressable
                 onPress={() => {
                   setStep("pilih_tujuan");
+                  setShowAddForm(false);
                   if (Platform.OS !== "web")
                     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
                 }}
@@ -131,7 +339,7 @@ export function OjekMuslimahModal({
                   <Feather name="navigation" size={18} color={colors.accentText} />
                 </View>
                 <Text style={[styles.title, { color: colors.foreground }]}>
-                  Ojek Muslimah
+                  Ojek & Mobil Muslimah
                 </Text>
               </View>
               <Text style={[styles.subtitle, { color: colors.mutedForeground }]}>
@@ -232,6 +440,7 @@ export function OjekMuslimahModal({
               style={styles.scrollBody}
               contentContainerStyle={styles.scrollContent}
               showsVerticalScrollIndicator={false}
+              keyboardShouldPersistTaps="handled"
             >
               <View
                 style={[
@@ -250,45 +459,182 @@ export function OjekMuslimahModal({
                 </View>
               </View>
 
-              <Text style={[styles.sectionLabel, { color: colors.mutedForeground }]}>
-                PILIH DRIVER
-              </Text>
+              {/* Header Pilih Driver + Tombol Tambah (HANYA ADMIN) */}
+              <View style={styles.driverSectionHeader}>
+                <Text style={[styles.sectionLabel, { color: colors.mutedForeground, marginBottom: 0 }]}>
+                  PILIH DRIVER ({drivers.length})
+                </Text>
+                {isAdmin && (
+                  <Pressable
+                    onPress={() => {
+                      if (Platform.OS !== "web") Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                      setShowAddForm((prev) => !prev);
+                      setFormMsg(null);
+                    }}
+                    style={({ pressed }) => [
+                      styles.addDriverBtn,
+                      {
+                        backgroundColor: showAddForm ? colors.muted : colors.primary,
+                        opacity: pressed ? 0.85 : 1,
+                      },
+                    ]}
+                  >
+                    <Feather
+                      name={showAddForm ? "x" : "plus"}
+                      size={14}
+                      color={showAddForm ? colors.foreground : "#FFFFFF"}
+                    />
+                    <Text
+                      style={[
+                        styles.addDriverBtnText,
+                        { color: showAddForm ? colors.foreground : "#FFFFFF" },
+                      ]}
+                    >
+                      {showAddForm ? "Tutup" : "Tambah Driver"}
+                    </Text>
+                  </Pressable>
+                )}
+              </View>
 
-              {OJEK_CONTACTS.map((driver) => (
-                <Pressable
-                  key={driver.id}
-                  onPress={() => openWhatsApp(driver.phone, driver.nama)}
-                  style={({ pressed }) => [
-                    styles.driverCard,
-                    {
-                      backgroundColor: pressed ? colors.highlight : colors.surface,
-                      borderColor: colors.border,
-                    },
+              {/* Form Tambah Driver (HANYA ADMIN) */}
+              {isAdmin && showAddForm && (
+                <View
+                  style={[
+                    styles.addFormCard,
+                    { backgroundColor: colors.surface, borderColor: colors.border },
                   ]}
                 >
-                  <View style={[styles.driverAvatar, { backgroundColor: "#25D366" }]}>
-                    <Feather name="message-circle" size={18} color="#FFF" />
-                  </View>
-                  <View style={{ flex: 1 }}>
-                    <Text style={[styles.driverName, { color: colors.foreground }]}>
-                      {driver.nama}
-                    </Text>
-                    <Text style={[styles.driverPhone, { color: colors.mutedForeground }]}>
-                      +{driver.phone.replace(/^62/, "62 ")}
-                    </Text>
-                  </View>
-                  <View style={[styles.waBtn, { backgroundColor: "#25D366" }]}>
-                    <Feather name="send" size={14} color="#FFF" />
-                  </View>
-                </Pressable>
-              ))}
+                  <Text style={[styles.addFormTitle, { color: colors.foreground }]}>
+                    Tambah Driver Baru (Ojek / Mobil Muslimah)
+                  </Text>
 
-              <Text
-                style={[
-                  styles.footerNote,
-                  { color: colors.mutedForeground },
-                ]}
-              >
+                  {/* Pilihan Jenis Kendaraan */}
+                  <View style={styles.jenisToggleRow}>
+                    {(["mobil", "motor"] as const).map((j) => {
+                      const active = newJenis === j;
+                      return (
+                        <Pressable
+                          key={j}
+                          onPress={() => setNewJenis(j)}
+                          style={[
+                            styles.jenisToggleBtn,
+                            {
+                              backgroundColor: active ? colors.primary : colors.card,
+                              borderColor: active ? colors.primary : colors.border,
+                            },
+                          ]}
+                        >
+                          <Ionicons
+                            name={j === "mobil" ? "car-outline" : "bicycle-outline"}
+                            size={16}
+                            color={active ? "#FFFFFF" : colors.mutedForeground}
+                          />
+                          <Text
+                            style={[
+                              styles.jenisToggleText,
+                              { color: active ? "#FFFFFF" : colors.foreground },
+                            ]}
+                          >
+                            {j === "mobil" ? "Mobil Muslimah" : "Ojek Motor"}
+                          </Text>
+                        </Pressable>
+                      );
+                    })}
+                  </View>
+
+                  <TextInput
+                    value={newNama}
+                    onChangeText={(t) => {
+                      setNewNama(t);
+                      setFormMsg(null);
+                    }}
+                    placeholder="Nama driver (mis. Ummu Aisyah)"
+                    placeholderTextColor={colors.mutedForeground}
+                    style={[
+                      styles.addInput,
+                      {
+                        backgroundColor: colors.card,
+                        borderColor: colors.border,
+                        color: colors.foreground,
+                      },
+                    ]}
+                  />
+                  <TextInput
+                    value={newPhone}
+                    onChangeText={(t) => {
+                      setNewPhone(t);
+                      setFormMsg(null);
+                    }}
+                    placeholder="Nomor WA (mis. 081234567890)"
+                    placeholderTextColor={colors.mutedForeground}
+                    keyboardType="phone-pad"
+                    style={[
+                      styles.addInput,
+                      {
+                        backgroundColor: colors.card,
+                        borderColor: colors.border,
+                        color: colors.foreground,
+                      },
+                    ]}
+                  />
+                  <TextInput
+                    value={newCatatan}
+                    onChangeText={setNewCatatan}
+                    placeholder="Catatan area / kapasitas (opsional)"
+                    placeholderTextColor={colors.mutedForeground}
+                    style={[
+                      styles.addInput,
+                      {
+                        backgroundColor: colors.card,
+                        borderColor: colors.border,
+                        color: colors.foreground,
+                      },
+                    ]}
+                  />
+
+                  {formMsg && (
+                    <Text style={[styles.formError, { color: colors.destructive }]}>
+                      {formMsg}
+                    </Text>
+                  )}
+
+                  <Pressable
+                    onPress={handleSaveDriver}
+                    disabled={saving}
+                    style={({ pressed }) => [
+                      styles.saveDriverBtn,
+                      { backgroundColor: colors.primary, opacity: pressed || saving ? 0.8 : 1 },
+                    ]}
+                  >
+                    <Feather name="check" size={16} color="#FFFFFF" />
+                    <Text style={styles.saveDriverBtnText}>
+                      {saving ? "Menyimpan..." : "Simpan Driver"}
+                    </Text>
+                  </Pressable>
+                </View>
+              )}
+
+              {/* Daftar Mobil Muslimah */}
+              {mobilDrivers.length > 0 && (
+                <View style={{ marginBottom: 14 }}>
+                  <Text style={[styles.groupLabel, { color: colors.gold }]}>
+                    MOBIL MUSLIMAH
+                  </Text>
+                  {mobilDrivers.map(renderDriverCard)}
+                </View>
+              )}
+
+              {/* Daftar Ojek Motor */}
+              {motorDrivers.length > 0 && (
+                <View>
+                  <Text style={[styles.groupLabel, { color: colors.accentText }]}>
+                    OJEK MOTOR MUSLIMAH
+                  </Text>
+                  {motorDrivers.map(renderDriverCard)}
+                </View>
+              )}
+
+              <Text style={[styles.footerNote, { color: colors.mutedForeground }]}>
                 Pesan akan dikirim via WhatsApp dengan tujuan yang sudah terisi otomatis.
               </Text>
             </ScrollView>
@@ -302,14 +648,14 @@ export function OjekMuslimahModal({
 const styles = StyleSheet.create({
   overlay: {
     flex: 1,
-    backgroundColor: "rgba(0,0,0,0.45)",
+    backgroundColor: "rgba(14,25,36,0.48)",
     justifyContent: "flex-end",
   },
   sheet: {
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
-    maxHeight: "85%",
-    minHeight: 320,
+    maxHeight: "88%",
+    minHeight: 340,
     paddingBottom: Platform.OS === "web" ? 24 : 34,
   },
   handleBar: {
@@ -362,16 +708,23 @@ const styles = StyleSheet.create({
   },
   scrollContent: {
     paddingHorizontal: 20,
-    paddingBottom: 20,
+    paddingBottom: 24,
   },
 
   // Section
   sectionLabel: {
     fontSize: 11,
     fontFamily: "Inter_600SemiBold",
-    letterSpacing: 0.5,
+    letterSpacing: 0.6,
     marginBottom: 10,
     marginTop: 4,
+  },
+  groupLabel: {
+    fontSize: 10.5,
+    fontFamily: "Inter_700Bold",
+    letterSpacing: 0.8,
+    marginBottom: 8,
+    marginTop: 2,
   },
 
   // Lokasi Items
@@ -426,7 +779,7 @@ const styles = StyleSheet.create({
     padding: 14,
     borderRadius: 12,
     borderWidth: 1,
-    marginBottom: 20,
+    marginBottom: 16,
   },
   tujuanLabel: {
     fontSize: 10,
@@ -440,15 +793,90 @@ const styles = StyleSheet.create({
     fontFamily: "Inter_600SemiBold",
   },
 
+  // Admin add driver header & form
+  driverSectionHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    marginBottom: 12,
+  },
+  addDriverBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 5,
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+    borderRadius: 20,
+  },
+  addDriverBtnText: {
+    fontSize: 12,
+    fontFamily: "Inter_600SemiBold",
+  },
+  addFormCard: {
+    borderWidth: 1,
+    borderRadius: 14,
+    padding: 14,
+    marginBottom: 16,
+    gap: 10,
+  },
+  addFormTitle: {
+    fontSize: 13.5,
+    fontFamily: "Inter_700Bold",
+  },
+  jenisToggleRow: {
+    flexDirection: "row",
+    gap: 8,
+  },
+  jenisToggleBtn: {
+    flex: 1,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 6,
+    paddingVertical: 9,
+    borderRadius: 10,
+    borderWidth: 1,
+  },
+  jenisToggleText: {
+    fontSize: 12.5,
+    fontFamily: "Inter_600SemiBold",
+  },
+  addInput: {
+    borderWidth: 1,
+    borderRadius: 10,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    fontSize: 13.5,
+    fontFamily: "Inter_400Regular",
+  },
+  formError: {
+    fontSize: 12,
+    fontFamily: "Inter_500Medium",
+  },
+  saveDriverBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 6,
+    paddingVertical: 11,
+    borderRadius: 10,
+    marginTop: 2,
+  },
+  saveDriverBtnText: {
+    color: "#FFFFFF",
+    fontSize: 13.5,
+    fontFamily: "Inter_700Bold",
+  },
+
   // Driver cards
   driverCard: {
     flexDirection: "row",
     alignItems: "center",
-    padding: 14,
+    padding: 13,
     borderRadius: 14,
     borderWidth: 1,
-    marginBottom: 10,
-    gap: 14,
+    marginBottom: 9,
+    gap: 12,
   },
   driverAvatar: {
     width: 42,
@@ -457,19 +885,47 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  driverName: {
-    fontSize: 15,
-    fontFamily: "Inter_600SemiBold",
+  driverNameRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
     marginBottom: 2,
+  },
+  driverName: {
+    fontSize: 14.5,
+    fontFamily: "Inter_600SemiBold",
+    flexShrink: 1,
+  },
+  jenisBadge: {
+    paddingHorizontal: 7,
+    paddingVertical: 2,
+    borderRadius: 6,
+  },
+  jenisBadgeText: {
+    fontSize: 10,
+    fontFamily: "Inter_700Bold",
   },
   driverPhone: {
     fontSize: 12,
     fontFamily: "Inter_400Regular",
   },
+  driverNote: {
+    fontSize: 11,
+    fontFamily: "Inter_400Regular",
+    marginTop: 2,
+  },
+  deleteDriverBtn: {
+    width: 30,
+    height: 30,
+    borderRadius: 8,
+    borderWidth: 1,
+    alignItems: "center",
+    justifyContent: "center",
+  },
   waBtn: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
+    width: 34,
+    height: 34,
+    borderRadius: 17,
     alignItems: "center",
     justifyContent: "center",
   },

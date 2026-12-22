@@ -108,6 +108,8 @@ export interface OjekMuslimahContact {
   id: string;
   nama: string;
   phone: string;
+  jenis?: "motor" | "mobil";
+  catatan?: string;
 }
 
 export interface PengajarProfile {

@@ -459,7 +459,7 @@ export default function LoginScreen() {
             numberOfLines={1}
             adjustsFontSizeToFit
             minimumFontScale={0.78}
-            style={[styles.tagline, { color: colors.isDark ? "#F5E6A3" : "#3399B8", fontSize: 11.5 }]}
+            style={[styles.tagline, { color: colors.isDark ? "#E6D2A2" : "#3E6D94", fontSize: 11.5 }]}
           >
             {"Bersama Ustadzah Rubeya Litiloly, S.Kom. حفظها\u00A0الله"}
           </Text>
