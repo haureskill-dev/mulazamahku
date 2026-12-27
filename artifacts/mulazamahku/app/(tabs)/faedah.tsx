@@ -421,7 +421,7 @@ export default function FaedahScreen({
             {/* Menampilkan feedback jika ada */}
             {!!item.catatan && (
               <View style={[styles.feedbackBox, { backgroundColor: colors.highlight, borderColor: colors.border }]}>
-                <Text style={[styles.feedbackLabel, { color: colors.primary }]}>Catatan Pengajar:</Text>
+                <Text style={[styles.feedbackLabel, { color: colors.accentText }]}>Catatan Pengajar:</Text>
                 <Text style={[styles.feedbackTextContent, { color: colors.foreground }]}>{item.catatan}</Text>
               </View>
             )}
@@ -575,9 +575,9 @@ export default function FaedahScreen({
                                   disabled={downloading}
                                 >
                                   {downloading ? (
-                                    <ActivityIndicator size={14} color={colors.primary} />
+                                    <ActivityIndicator size={14} color={colors.accentText} />
                                   ) : (
-                                    <Feather name="download" size={16} color={colors.primary} />
+                                    <Feather name="download" size={16} color={colors.accentText} />
                                   )}
                                 </Pressable>
                                 {(user?.role === "admin" || user?.role === "pengajar" || user?.email === f.uploader_email) && (
@@ -603,7 +603,7 @@ export default function FaedahScreen({
                             </View>
                             {!!f.catatan && (
                               <View style={[styles.feedbackBox, { backgroundColor: colors.highlight, borderColor: colors.border, marginTop: 8, padding: 8 }]}>
-                                <Text style={[styles.feedbackLabel, { color: colors.primary, fontSize: 11 }]}>Catatan Pengajar:</Text>
+                                <Text style={[styles.feedbackLabel, { color: colors.accentText, fontSize: 11 }]}>Catatan Pengajar:</Text>
                                 <Text style={[styles.feedbackTextContent, { color: colors.foreground, fontSize: 12 }]}>{f.catatan}</Text>
                               </View>
                             )}
@@ -697,7 +697,7 @@ export default function FaedahScreen({
 
           {/* Info */}
           <View style={[styles.previewInfo, { backgroundColor: colors.highlight, borderColor: colors.border }]}>
-            <Feather name="info" size={16} color={colors.primary} />
+            <Feather name="info" size={16} color={colors.accentText} />
             <Text style={[styles.previewInfoText, { color: colors.mutedForeground }]}>
               Desain akan dikirim untuk dicek oleh pengajar sebelum ditampilkan.
             </Text>

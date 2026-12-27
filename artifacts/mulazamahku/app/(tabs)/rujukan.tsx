@@ -221,7 +221,7 @@ export default function RujukanScreen({
       <View style={styles.cardBody}>
         <View style={styles.cardTopRow}>
           <View style={[styles.bookIcon, { backgroundColor: colors.highlight }]}>
-            <Feather name="book" size={20} color={colors.primary} />
+            <Feather name="book" size={20} color={colors.accentText} />
           </View>
           <View style={{ flex: 1 }}>
             <Text style={[styles.cardTitle, { color: colors.foreground }]}>{item.judul_kitab}</Text>
@@ -271,8 +271,8 @@ export default function RujukanScreen({
 
         {item.kajian_id ? (
           <View style={[styles.kajianBadge, { backgroundColor: colors.highlight, borderColor: colors.border }]}>
-            <Feather name="bookmark" size={12} color={colors.primary} />
-            <Text style={[styles.kajianBadgeText, { color: colors.primary }]}>
+            <Feather name="bookmark" size={12} color={colors.accentText} />
+            <Text style={[styles.kajianBadgeText, { color: colors.accentText }]}>
               {getKajianTitle(item.kajian_id)}
             </Text>
           </View>
@@ -356,7 +356,7 @@ export default function RujukanScreen({
             Urut A–Z · {filteredAndSortedList.length} kitab
           </Text>
           {searchQuery.trim().length > 0 && (
-            <Text style={{ fontSize: 11, fontFamily: "Inter_600SemiBold", color: colors.primary }}>
+            <Text style={{ fontSize: 11, fontFamily: "Inter_600SemiBold", color: colors.accentText }}>
               Hasil filter
             </Text>
           )}

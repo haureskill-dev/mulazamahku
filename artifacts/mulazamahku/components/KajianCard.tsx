@@ -26,17 +26,23 @@ export function KajianCard({ kajian }: Props) {
   const statusColor = isAktif
     ? colors.gold
     : isSegera
-    ? "#B07D2A"
+    ? colors.isDark
+      ? "#F0C571"
+      : "#B07D2A"
     : kajian.status === "online"
-    ? "#3A6EA8"
+    ? colors.accentText
     : colors.mutedForeground;
 
   const statusBg = isAktif
     ? colors.goldLight
     : isSegera
-    ? "#FFF4E0"
+    ? colors.isDark
+      ? "rgba(240,197,113,0.16)"
+      : "#FFF4E0"
     : kajian.status === "online"
-    ? "#E8F2FA"
+    ? colors.isDark
+      ? "rgba(168,205,235,0.16)"
+      : "#E8F2FA"
     : colors.muted;
 
   const handlePress = () => {
@@ -68,7 +74,7 @@ export function KajianCard({ kajian }: Props) {
             </Text>
           </View>
           <View style={[styles.kategori, { backgroundColor: colors.highlight }]}>
-            <Text style={[styles.kategoriText, { color: colors.primary }]}>
+            <Text style={[styles.kategoriText, { color: colors.accentText }]}>
               {kajian.kategori}
             </Text>
           </View>
@@ -77,7 +83,7 @@ export function KajianCard({ kajian }: Props) {
         <Text style={[styles.judul, { color: colors.foreground }]} numberOfLines={2}>
           {kajian.judul}
         </Text>
-        <Text style={[styles.ustadz, { color: colors.secondary }]}>{kajian.ustadz}</Text>
+        <Text style={[styles.ustadz, { color: colors.accentText }]}>{kajian.ustadz}</Text>
 
         <View style={styles.meta}>
           <View style={styles.metaRow}>

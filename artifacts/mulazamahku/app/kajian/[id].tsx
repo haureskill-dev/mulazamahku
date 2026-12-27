@@ -431,28 +431,36 @@ export default function KajianDetailScreen() {
           const displayDate = dateParts.length === 3 ? `${dateParts[2]}/${dateParts[1]}/${dateParts[0]}` : b.tanggal;
 
           return (
-            <View key={b.id} style={{ backgroundColor: "#FEF2F2", padding: 16, borderBottomWidth: 1, borderBottomColor: "#FEE2E2" }}>
+            <View
+              key={b.id}
+              style={{
+                backgroundColor: colors.isDark ? "rgba(239,68,68,0.15)" : "#FEF2F2",
+                padding: 16,
+                borderBottomWidth: 1,
+                borderBottomColor: colors.isDark ? "rgba(239,68,68,0.35)" : "#FEE2E2",
+              }}
+            >
               <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
                 <View style={{ flexDirection: "row", alignItems: "center", gap: 8, flex: 1 }}>
-                  <Feather name="alert-circle" size={20} color="#EF4444" />
-                  <Text style={{ fontFamily: "Inter_700Bold", color: "#EF4444", fontSize: 15, flex: 1 }}>
+                  <Feather name="alert-circle" size={20} color={colors.isDark ? "#F87171" : "#EF4444"} />
+                  <Text style={{ fontFamily: "Inter_700Bold", color: colors.isDark ? "#FCA5A5" : "#EF4444", fontSize: 15, flex: 1 }}>
                     Dibatalkan pada {displayDate}
                   </Text>
                 </View>
                 {(user?.role === "admin" || user?.role === "pengajar") && (
                   <Pressable onPress={() => handleDeleteBatal(b.id)} hitSlop={10}>
-                    <Feather name="x" size={20} color="#EF4444" />
+                    <Feather name="x" size={20} color={colors.isDark ? "#FCA5A5" : "#EF4444"} />
                   </Pressable>
                 )}
               </View>
-              <Text style={{ fontFamily: "Inter_500Medium", color: "#991B1B", marginTop: 4, marginLeft: 28 }}>
+              <Text style={{ fontFamily: "Inter_500Medium", color: colors.isDark ? "#FECACA" : "#991B1B", marginTop: 4, marginLeft: 28 }}>
                 Alasan: {b.alasan}
               </Text>
             </View>
           );
         })}
 
-        <View style={[styles.heroSection, { backgroundColor: colors.primary }]}>
+        <View style={[styles.heroSection, { backgroundColor: colors.isDark ? colors.header : colors.primary }]}>
           <View style={[styles.heroTop, { justifyContent: "space-between" }]}>
             <View style={{ flexDirection: "row", gap: 8 }}>
               <View style={[styles.statusBadge, { backgroundColor: "rgba(255,255,255,0.2)" }]}>
@@ -522,7 +530,7 @@ export default function KajianDetailScreen() {
           <View style={[styles.progressHeader, { borderBottomColor: colors.border }]}>
             <View style={{ flexDirection: "row", alignItems: "center", gap: 10, flex: 1 }}>
               <View style={[styles.progressIconWrap, { backgroundColor: colors.highlight }]}>
-                <Feather name="book-open" size={18} color={colors.primary} />
+                <Feather name="book-open" size={18} color={colors.accentText} />
               </View>
               <View style={{ flex: 1 }}>
                 <Text style={[styles.progressHeaderTitle, { color: colors.foreground }]}>
@@ -716,7 +724,7 @@ export default function KajianDetailScreen() {
           <View style={[styles.descCard, { backgroundColor: colors.card, borderColor: colors.border, marginTop: 0 }]}>
             <View style={{ flexDirection: "row", alignItems: "center", gap: 8, marginBottom: 12 }}>
               <View style={[styles.progressIconWrap, { backgroundColor: colors.highlight, width: 32, height: 32, borderRadius: 8 }]}>
-                <Feather name="bookmark" size={16} color={colors.primary} />
+                <Feather name="bookmark" size={16} color={colors.accentText} />
               </View>
               <Text style={[styles.descTitle, { color: colors.foreground, marginBottom: 0 }]}>
                 Kitab Rujukan
@@ -751,8 +759,8 @@ export default function KajianDetailScreen() {
                   )}
                 </View>
                 {r.file_url && (
-                  <View style={[styles.rujukanLinkBadge, { backgroundColor: "rgba(58,110,168,0.1)" }]}>
-                    <Feather name="external-link" size={14} color="#3A6EA8" />
+                  <View style={[styles.rujukanLinkBadge, { backgroundColor: colors.highlight }]}>
+                    <Feather name="external-link" size={14} color={colors.accentText} />
                   </View>
                 )}
               </Pressable>
@@ -763,9 +771,9 @@ export default function KajianDetailScreen() {
 
 
         {kajian.status === "online" && (
-          <View style={[styles.onlineInfo, { backgroundColor: colors.highlight, borderColor: colors.primary }]}>
-            <Ionicons name="videocam-outline" size={20} color={colors.primary} />
-            <Text style={[styles.onlineText, { color: colors.primary }]}>
+          <View style={[styles.onlineInfo, { backgroundColor: colors.highlight, borderColor: colors.accentText }]}>
+            <Ionicons name="videocam-outline" size={20} color={colors.accentText} />
+            <Text style={[styles.onlineText, { color: colors.accentText }]}>
               Kajian ini diselenggarakan secara online
             </Text>
           </View>

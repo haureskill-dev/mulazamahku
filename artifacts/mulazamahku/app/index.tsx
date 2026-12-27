@@ -55,7 +55,7 @@ interface LandingClip {
 
 const LANDING_CLIPS: LandingClip[] = [
   {
-    badge: "✦ KLIP 1 · MUHASABAH PENUNTUT ILMU ✦",
+    badge: "KLIP 1 · MUHASABAH PENUNTUT ILMU",
     question:
       "Pernahkah merasa lelah berjalan sendiri dalam menuntut ilmu, bingung harus mulai dari mana, atau mudah terputus di tengah jalan?",
     nextLabel: "Lanjut: Bagaimana Cara Bertahan?",
@@ -71,7 +71,7 @@ const LANDING_CLIPS: LandingClip[] = [
     ],
   },
   {
-    badge: "✦ KLIP 2 · RAHASIA KETEGUHAN ✦",
+    badge: "KLIP 2 · RAHASIA KETEGUHAN",
     question:
       "Mengapa para ulama mampu kokoh di atas ilmu? Karena mereka menetap lama bersama guru yang membimbing dari ilmu dasar hingga puncak.",
     nextLabel: "Lanjut: Tiga Tahapan Ilmu",
@@ -91,7 +91,7 @@ const LANDING_CLIPS: LandingClip[] = [
     ],
   },
   {
-    badge: "✦ KLIP 3 · TAWADHU & KESABARAN ✦",
+    badge: "KLIP 3 · TAWADHU & KESABARAN",
     question:
       "Di jengkal manakah posisi kita hari ini? Semakin dalam ilmu seseorang, semakin ia tawadhu dan tidak tergesa-gesa.",
     nextLabel: "Lanjut: Adab & Kelapangan Hati",
@@ -107,7 +107,7 @@ const LANDING_CLIPS: LandingClip[] = [
     ],
   },
   {
-    badge: "✦ KLIP 4 · ADAB & KELAPANGAN HATI ✦",
+    badge: "KLIP 4 · ADAB & KELAPANGAN HATI",
     question:
       "Bagaimana adab seorang penuntut ilmu terhadap gurunya, menjauhi fanatisme buta, dan tetap menjaga apa yang mampu diraih?",
     nextLabel: "Lanjut: Keberkahan Waktu & Usia",
@@ -124,7 +124,7 @@ const LANDING_CLIPS: LandingClip[] = [
     ],
   },
   {
-    badge: "✦ KLIP 5 · KEBERKAHAN WAKTU & USIA ✦",
+    badge: "KLIP 5 · KEBERKAHAN WAKTU & USIA",
     question:
       "Merasa waktu selalu sempit? Ingatlah siapa Pemilik waktu yang sesungguhnya dan mohonlah keberkahan usia serta amal.",
     nextLabel: "Lanjut: Solusi Bersama Sahabat Sevisi",
@@ -138,7 +138,7 @@ const LANDING_CLIPS: LandingClip[] = [
     ],
   },
   {
-    badge: "✦ KLIP 6 · SOLUSI & SAHABAT SATU VISI ✦",
+    badge: "KLIP 6 · SOLUSI & SAHABAT SATU VISI",
     question:
       "Kini Anda tidak perlu berjalan sendiri. Mulazamahku hadir sebagai solusi pendamping jadwal kajian, catatan materi guru, kitab rujukan, dan mudzakarah bersama sahabat satu visi.",
     isFinal: true,
@@ -503,8 +503,8 @@ export default function LoginScreen() {
                     },
                   ]}
                 >
-                  <View style={[styles.roleIconWrap, { backgroundColor: `${colors.primary}15` }]}>
-                    <Feather name={info.icon as any} size={20} color={colors.primary} />
+                  <View style={[styles.roleIconWrap, { backgroundColor: `${colors.primary}20` }]}>
+                    <Feather name={info.icon as any} size={20} color={colors.accentText} />
                   </View>
                   <View style={styles.roleTextWrap}>
                     <Text style={[styles.roleLabel, { color: colors.foreground }]}>{info.label}</Text>
@@ -567,13 +567,13 @@ export default function LoginScreen() {
               }}
               style={styles.backBtn}
             >
-              <Feather name="arrow-left" size={16} color={colors.primary} />
-              <Text style={[styles.backText, { color: colors.primary }]}>Kembali</Text>
+              <Feather name="arrow-left" size={16} color={colors.accentText} />
+              <Text style={[styles.backText, { color: colors.accentText }]}>Kembali</Text>
             </Pressable>
 
             <View style={styles.gateIconRow}>
-              <View style={[styles.gateIconCircle, { backgroundColor: isDevGate ? "rgba(201,162,39,0.16)" : `${colors.primary}15` }]}>
-                <Feather name={isDevGate ? "terminal" : "lock"} size={24} color={isDevGate ? colors.gold : colors.primary} />
+              <View style={[styles.gateIconCircle, { backgroundColor: isDevGate ? "rgba(201,162,39,0.16)" : `${colors.primary}20` }]}>
+                <Feather name={isDevGate ? "terminal" : "lock"} size={24} color={isDevGate ? colors.gold : colors.accentText} />
               </View>
             </View>
 
@@ -752,14 +752,14 @@ export default function LoginScreen() {
                   paddingHorizontal: 20,
                   borderRadius: 25,
                   borderWidth: 1.5,
-                  borderColor: colors.primary,
-                  backgroundColor: pressed ? "rgba(43, 90, 142, 0.08)" : "transparent",
+                  borderColor: colors.accentText,
+                  backgroundColor: pressed ? "rgba(43, 90, 142, 0.12)" : "transparent",
                   alignSelf: "center",
                 },
               ]}
             >
-              <Feather name="arrow-right-circle" size={16} color={colors.primary} />
-              <Text style={{ color: colors.primary, fontSize: 13, fontFamily: "Inter_600SemiBold" }}>
+              <Feather name="arrow-right-circle" size={16} color={colors.accentText} />
+              <Text style={{ color: colors.accentText, fontSize: 13, fontFamily: "Inter_600SemiBold" }}>
                 Masuk Langsung ({ROLE_INFO[selectedRole || "murid"].label})
               </Text>
             </Pressable>

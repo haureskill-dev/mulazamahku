@@ -1,19 +1,21 @@
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   Animated,
   Easing,
   Image,
   Platform,
   Pressable,
+  ScrollView,
   StyleSheet,
   Text,
   useWindowDimensions,
   View,
 } from "react-native";
-import Svg, { Circle } from "react-native-svg";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Feather } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
+import { useColors } from "@/hooks/useColors";
+import { setThemeMode } from "@/services/themeStore";
 
 interface MotionItem {
   arabic?: string;
@@ -24,7 +26,6 @@ interface MotionItem {
 interface MotionScene {
   id: string;
   tag: string;
-  bgColor: string;
   durationMs: number;
   headline: string;
   items: MotionItem[];
@@ -32,59 +33,34 @@ interface MotionScene {
   isFinal?: boolean;
 }
 
-/**
- * Palet Motion Graphic — selaras dengan logo asli Mulazamahku:
- *   • Biru Safir Logo  : #00518A (diperhalus menjadi canvas slate-sapphire tenang)
- *   • Abu-abu Lingkaran: #E6E6E6 (ring halus & geometri latar)
- *   • Putih Bersih     : #F4F7FA (teks utama tajam & lembut)
- *   • Champagne Muted  : #D8BF84 (aksen hangat ala editorial Pinterest)
- */
 const SCENES: MotionScene[] = [
   {
     id: "opening",
     tag: "MUHASABAH PENUNTUT ILMU",
-    bgColor: "#123047",
     durationMs: 6500,
     isOpening: true,
     headline:
       "Pernahkah merasa lelah berjalan sendiri dalam menuntut ilmu, bingung harus mulai dari mana, atau mudah terputus di tengah jalan?",
     items: [
-      {
-        arabic: "إنما العلم يأتى ولم يأتي",
-        source: "ابن عباس رضي الله عنهما",
-      },
-      {
-        arabic: "العلم لا يعادله شيء لمن صحت نيته",
-        source: "الإمام أحمد رحمه الله",
-      },
+      { arabic: "إنما العلم يأتى ولم يأتي", source: "ابن عباس رضي الله عنهما" },
+      { arabic: "العلم لا يعادله شيء لمن صحت نيته", source: "الإمام أحمد رحمه الله" },
     ],
   },
   {
     id: "keteguhan",
     tag: "RAHASIA KETEGUHAN · MULAZAMAH",
-    bgColor: "#1B3C54",
     durationMs: 7500,
     headline:
       "Mengapa para ulama kokoh di atas ilmu? Karena mereka menetap lama bersama guru yang membimbing dari ilmu dasar hingga puncak.",
     items: [
-      {
-        arabic: "وصحبة أستاذ • وطول زمان\nوملازمة أستاذ • وطول زمان",
-        source: "ديوان الشافعي",
-      },
-      {
-        arabic: "من ثبت نبت",
-        text: "Barang siapa yang menetap, maka dia akan tumbuh.",
-      },
-      {
-        arabic: "الذي يربي الناس بصغار العلم قبل كباره",
-        source: "الإمام البخاري رحمه الله",
-      },
+      { arabic: "وصحبة أستاذ • وطول زمان\nوملازمة أستاذ • وطول زمان", source: "ديوان الشافعي" },
+      { arabic: "من ثبت نبت", text: "Barang siapa yang menetap, maka dia akan tumbuh." },
+      { arabic: "الذي يربي الناس بصغار العلم قبل كباره", source: "الإمام البخاري رحمه الله" },
     ],
   },
   {
     id: "tiga-jengkal",
     tag: "TIGA JENGKAL ILMU & KESABARAN",
-    bgColor: "#213B4E",
     durationMs: 8500,
     headline:
       "Di jengkal manakah hati kita berada hari ini? Semakin dalam ilmu seorang penuntut ilmu, semakin lapang tawadhunya.",
@@ -102,33 +78,23 @@ const SCENES: MotionScene[] = [
   {
     id: "adab",
     tag: "ADAB & KELAPANGAN HATI",
-    bgColor: "#1C3446",
     durationMs: 7000,
     headline:
       "Bagaimana menjaga adab kepada sang guru, menjauhi fanatisme buta, serta tetap istiqomah meraih ilmu semampu kita?",
     items: [
-      {
-        text: "Adab seorang penuntut ilmu dalam menyikapi kesalahan sang muallim.",
-      },
-      {
-        text: "Jangan seperti orang yang fanatik (taassub) karena ini dilarang dalam agama kita.",
-      },
-      {
-        arabic: "ما لا يدرك كله لا يدرك جله",
-      },
+      { text: "Adab seorang penuntut ilmu dalam menyikapi kesalahan sang muallim." },
+      { text: "Jangan seperti orang yang fanatik (taassub) karena ini dilarang dalam agama kita." },
+      { arabic: "ما لا يدرك كله لا يدرك جله" },
     ],
   },
   {
     id: "waktu",
     tag: "KEBERKAHAN WAKTU & USIA",
-    bgColor: "#17323F",
     durationMs: 6500,
     headline:
       "Merasa waktu selalu sempit di tengah kesibukan? Ingatlah siapa Pemilik waktu dan mohonlah keberkahan usia kepada-Nya.",
     items: [
-      {
-        arabic: "خير الناس من طال عمره وحسن عمله",
-      },
+      { arabic: "خير الناس من طال عمره وحسن عمله" },
       {
         text: "Allah Azza wa Jalla adalah pemilik waktu, Allah yang akan atur untuk kita. Mohonlah kepada Allah keberkahan waktu dan usia.",
       },
@@ -137,7 +103,6 @@ const SCENES: MotionScene[] = [
   {
     id: "solusi",
     tag: "SOLUSI & SAHABAT SATU VISI",
-    bgColor: "#122B3E",
     durationMs: 9000,
     isFinal: true,
     headline:
@@ -151,15 +116,282 @@ const SCENES: MotionScene[] = [
   },
 ];
 
-// Partikel halus latar belakang untuk nuansa motion graphic tenang
-const PARTICLES = [
-  { left: "10%", size: 4, duration: 9500, delay: 0, drift: 18 },
-  { left: "24%", size: 3, duration: 12000, delay: 1800, drift: -14 },
-  { left: "42%", size: 5, duration: 11000, delay: 3200, drift: 22 },
-  { left: "63%", size: 3.5, duration: 13500, delay: 900, drift: -18 },
-  { left: "78%", size: 4, duration: 10500, delay: 2400, drift: 16 },
-  { left: "89%", size: 3, duration: 14000, delay: 400, drift: -12 },
-];
+/**
+ * Palet Motion Graphic — memadukan gerak terowongan cahaya kaleidoskop radial
+ * dengan 4 referensi palet Pinterest (Regal Heritage Navy, Ocean/Steel Blue,
+ * Antique/Champagne Gold, Quicksand, & Soft Vanilla / Swan Wing):
+ *   • Mode Terang : latar Vanilla lembut (#FCFBF7), berkas kapsul cahaya
+ *     Deep Navy (#0C2948), Slate Ocean (#325675), Antique Gold (#CDA04F), & Steel Blue (#7793AB)
+ *   • Mode Gelap  : latar Midnight Navy (#09131F / #0D1B2A), berkas kapsul cahaya
+ *     Champagne Gold (#E6C17A), Soft Steel Blue (#7793AB), Quicksand (#E0C58F), & Ocean Blue (#325675)
+ */
+const THEMES = {
+  light: {
+    bg: "#FCFBF7",
+    streaks: ["#0C2948", "#325675", "#CDA04F", "#7793AB"],
+    streakOpacity: 0.36,
+    dots: ["#325675", "#CDA04F", "#7793AB"],
+    glow: "rgba(224,197,143,0.22)",
+    title: "#0C2948",
+    ink: "#0D1B2A",
+    muted: "#325675",
+    accent: "#B08232",
+    hairline: "#CDA04F",
+    card: "rgba(255,255,255,0.93)",
+    cardBorder: "rgba(12,41,72,0.13)",
+    chip: "rgba(245,240,233,0.94)",
+    chipBorder: "rgba(12,41,72,0.15)",
+    chipIcon: "#0C2948",
+    primaryBg: "#0C2948",
+    primaryText: "#F5F0E9",
+    track: "rgba(12,41,72,0.14)",
+    fill: "#0C2948",
+    dotInactive: "rgba(12,41,72,0.22)",
+  },
+  dark: {
+    bg: "#09131F",
+    streaks: ["#E6C17A", "#7793AB", "#CDA04F", "#3C507D"],
+    streakOpacity: 0.88,
+    dots: ["#E0C58F", "#7793AB", "#F5EBDD"],
+    glow: "rgba(205,160,79,0.13)",
+    title: "#F5F0E9",
+    ink: "#F5F0E9",
+    muted: "#C8D5E2",
+    accent: "#E6C17A",
+    hairline: "#E6C17A",
+    card: "rgba(13,27,42,0.88)",
+    cardBorder: "rgba(230,193,122,0.30)",
+    chip: "rgba(17,34,54,0.88)",
+    chipBorder: "rgba(230,193,122,0.32)",
+    chipIcon: "#E6C17A",
+    primaryBg: "#E6C17A",
+    primaryText: "#0D1B2A",
+    track: "rgba(245,240,233,0.18)",
+    fill: "#E6C17A",
+    dotInactive: "rgba(245,240,233,0.26)",
+  },
+};
+
+type Theme = typeof THEMES.light;
+
+function seeded(seed: number) {
+  let s = seed;
+  return () => {
+    s = (s * 9301 + 49297) % 233280;
+    return s / 233280;
+  };
+}
+
+const USE_NATIVE = Platform.OS !== "web";
+
+/* ──────────────────────────────────────────────────────────────────────────
+ * WarpTunnel — terowongan kapsul cahaya kaleidoskop simetris 4-kuadran
+ * yang memancar radial dari pusat ke tepi layar (tanpa bentuk bintang).
+ * ────────────────────────────────────────────────────────────────────────── */
+const WarpTunnel = memo(function WarpTunnel({
+  width,
+  height,
+  theme,
+}: {
+  width: number;
+  height: number;
+  theme: Theme;
+}) {
+  const maxR = Math.sqrt(width * width + height * height) / 2 + 70;
+
+  const streaks = useMemo(() => {
+    const rnd = seeded(11);
+    const baseCount = width < 500 ? 13 : 19;
+    const list: {
+      angle: number;
+      duration: number;
+      delay: number;
+      length: number;
+      thickness: number;
+      colorIdx: number;
+      startR: number;
+    }[] = [];
+
+    for (let i = 0; i < baseCount; i++) {
+      const baseAngle = 8 + (i / baseCount) * 76 + (rnd() - 0.5) * 3;
+      const duration = 1750 + rnd() * 1450;
+      const delay = (i / baseCount) * 2100 + rnd() * 260;
+      const length = 34 + rnd() * 82;
+      const thickness = 2.4 + rnd() * 4.2;
+      const colorIdx = i % 4;
+      const startR = 16 + rnd() * 44;
+
+      const mirrored = [
+        baseAngle,
+        180 - baseAngle,
+        180 + baseAngle,
+        360 - baseAngle,
+      ];
+      for (const angle of mirrored) {
+        list.push({ angle, duration, delay, length, thickness, colorIdx, startR });
+      }
+    }
+    return list;
+  }, [width]);
+
+  const capsules = useMemo(() => {
+    const rnd = seeded(29);
+    const baseRings = width < 500 ? 10 : 14;
+    const list: {
+      angle: number;
+      duration: number;
+      delay: number;
+      size: number;
+      colorIdx: number;
+    }[] = [];
+
+    for (let i = 0; i < baseRings; i++) {
+      const baseAngle = 12 + (i / baseRings) * 70 + (rnd() - 0.5) * 4;
+      const duration = 3100 + rnd() * 1800;
+      const delay = (i / baseRings) * 3200;
+      const size = 3.2 + rnd() * 4.2;
+      const colorIdx = i % 3;
+
+      const mirrored = [
+        baseAngle,
+        180 - baseAngle,
+        180 + baseAngle,
+        360 - baseAngle,
+      ];
+      for (const angle of mirrored) {
+        list.push({ angle, duration, delay, size, colorIdx });
+      }
+    }
+    return list;
+  }, [width]);
+
+  const streakList = useMemo(
+    () => streaks.map((s) => ({ ...s, anim: new Animated.Value(0) })),
+    [streaks]
+  );
+  const capsuleList = useMemo(
+    () => capsules.map((c) => ({ ...c, anim: new Animated.Value(0) })),
+    [capsules]
+  );
+
+  useEffect(() => {
+    const timers: ReturnType<typeof setTimeout>[] = [];
+    const loops: Animated.CompositeAnimation[] = [];
+
+    streakList.forEach((s) => {
+      s.anim.setValue(0);
+      const loop = Animated.loop(
+        Animated.sequence([
+          Animated.timing(s.anim, {
+            toValue: 1,
+            duration: s.duration,
+            easing: Easing.in(Easing.quad),
+            useNativeDriver: USE_NATIVE,
+          }),
+          Animated.timing(s.anim, {
+            toValue: 0,
+            duration: 0,
+            useNativeDriver: USE_NATIVE,
+          }),
+        ])
+      );
+      loops.push(loop);
+      timers.push(setTimeout(() => loop.start(), s.delay));
+    });
+
+    capsuleList.forEach((d) => {
+      d.anim.setValue(0);
+      const loop = Animated.loop(
+        Animated.sequence([
+          Animated.timing(d.anim, {
+            toValue: 1,
+            duration: d.duration,
+            easing: Easing.in(Easing.cubic),
+            useNativeDriver: USE_NATIVE,
+          }),
+          Animated.timing(d.anim, {
+            toValue: 0,
+            duration: 0,
+            useNativeDriver: USE_NATIVE,
+          }),
+        ])
+      );
+      loops.push(loop);
+      timers.push(setTimeout(() => loop.start(), d.delay));
+    });
+
+    return () => {
+      timers.forEach((id) => clearTimeout(id));
+      loops.forEach((l) => l.stop());
+    };
+  }, [streakList, capsuleList]);
+
+  const cx = width / 2;
+  const cy = height / 2;
+
+  return (
+    <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+      {capsuleList.map((d, i) => {
+        const v = d.anim;
+        const translateX = v.interpolate({ inputRange: [0, 1], outputRange: [8, maxR * 0.72] });
+        const scaleX = v.interpolate({ inputRange: [0, 1], outputRange: [0.35, 2.2] });
+        const scaleY = v.interpolate({ inputRange: [0, 1], outputRange: [0.45, 1.35] });
+        const opacity = v.interpolate({
+          inputRange: [0, 0.16, 0.74, 1],
+          outputRange: [0, theme.streakOpacity * 0.9, theme.streakOpacity * 0.75, 0],
+        });
+        return (
+          <View
+            key={`c${i}`}
+            style={[styles.spoke, { left: cx, top: cy, transform: [{ rotate: `${d.angle}deg` }] }]}
+          >
+            <Animated.View
+              style={{
+                position: "absolute",
+                width: d.size * 2.1,
+                height: d.size,
+                marginTop: -d.size / 2,
+                borderRadius: d.size,
+                backgroundColor: theme.dots[d.colorIdx],
+                opacity,
+                transform: [{ translateX }, { scaleX }, { scaleY }],
+              }}
+            />
+          </View>
+        );
+      })}
+
+      {streakList.map((s, i) => {
+        const v = s.anim;
+        const translateX = v.interpolate({ inputRange: [0, 1], outputRange: [s.startR, maxR] });
+        const scaleX = v.interpolate({ inputRange: [0, 1], outputRange: [0.16, 2.1] });
+        const opacity = v.interpolate({
+          inputRange: [0, 0.18, 0.85, 1],
+          outputRange: [0, theme.streakOpacity, theme.streakOpacity, 0],
+        });
+        return (
+          <View
+            key={`s${i}`}
+            style={[styles.spoke, { left: cx, top: cy, transform: [{ rotate: `${s.angle}deg` }] }]}
+          >
+            <Animated.View
+              style={{
+                position: "absolute",
+                width: s.length,
+                height: s.thickness,
+                marginTop: -s.thickness / 2,
+                borderRadius: s.thickness,
+                backgroundColor: theme.streaks[s.colorIdx],
+                opacity,
+                transform: [{ translateX }, { scaleX }],
+              }}
+            />
+          </View>
+        );
+      })}
+    </View>
+  );
+});
 
 interface Props {
   onEnter: () => void;
@@ -168,179 +400,74 @@ interface Props {
 export function CinematicLandingPage({ onEnter }: Props) {
   const insets = useSafeAreaInsets();
   const { width: screenW, height: screenH } = useWindowDimensions();
+  const { isDark } = useColors();
+  const t: Theme = isDark ? THEMES.dark : THEMES.light;
   const isCompact = screenW < 420;
 
   const [sceneIndex, setSceneIndex] = useState(0);
   const [isPlaying, setIsPlaying] = useState(true);
-
   const scene = SCENES[sceneIndex];
 
-  // Animasi latar belakang & ambient motion graphic
-  const bgAnim = useRef(new Animated.Value(0)).current;
-  const spinSlow = useRef(new Animated.Value(0)).current;
-  const spinReverse = useRef(new Animated.Value(0)).current;
   const pulse = useRef(new Animated.Value(0)).current;
-  const particleAnims = useRef(PARTICLES.map(() => new Animated.Value(0))).current;
+  const warpBurst = useRef(new Animated.Value(0)).current;
 
-  // Animasi koreografi tiap scene (kinetic typography)
   const progressAnim = useRef(new Animated.Value(0)).current;
   const headerFade = useRef(new Animated.Value(0)).current;
   const headerY = useRef(new Animated.Value(18)).current;
   const lineScale = useRef(new Animated.Value(0)).current;
   const headlineFade = useRef(new Animated.Value(0)).current;
-  const headlineY = useRef(new Animated.Value(20)).current;
+  const headlineScale = useRef(new Animated.Value(0.93)).current;
   const itemFades = useRef([0, 1, 2].map(() => new Animated.Value(0))).current;
-  const itemYs = useRef([0, 1, 2].map(() => new Animated.Value(24))).current;
+  const itemScales = useRef([0, 1, 2].map(() => new Animated.Value(0.92))).current;
   const ctaFade = useRef(new Animated.Value(0)).current;
   const ctaScale = useRef(new Animated.Value(0.95)).current;
 
-  // Mulai animasi ambient berulang (lingkaran geometri & partikel)
   useEffect(() => {
-    const spinA = Animated.loop(
-      Animated.timing(spinSlow, {
-        toValue: 1,
-        duration: 42000,
-        easing: Easing.linear,
-        useNativeDriver: false,
-      })
-    );
-    const spinB = Animated.loop(
-      Animated.timing(spinReverse, {
-        toValue: 1,
-        duration: 58000,
-        easing: Easing.linear,
-        useNativeDriver: false,
-      })
-    );
-    const breathe = Animated.loop(
+    const loop = Animated.loop(
       Animated.sequence([
-        Animated.timing(pulse, {
-          toValue: 1,
-          duration: 3600,
-          easing: Easing.inOut(Easing.sin),
-          useNativeDriver: false,
-        }),
-        Animated.timing(pulse, {
-          toValue: 0,
-          duration: 3600,
-          easing: Easing.inOut(Easing.sin),
-          useNativeDriver: false,
-        }),
+        Animated.timing(pulse, { toValue: 1, duration: 2400, easing: Easing.inOut(Easing.sin), useNativeDriver: USE_NATIVE }),
+        Animated.timing(pulse, { toValue: 0, duration: 2400, easing: Easing.inOut(Easing.sin), useNativeDriver: USE_NATIVE }),
       ])
     );
-
-    const pLoops = particleAnims.map((anim, i) =>
-      Animated.loop(
-        Animated.sequence([
-          Animated.delay(PARTICLES[i].delay),
-          Animated.timing(anim, {
-            toValue: 1,
-            duration: PARTICLES[i].duration,
-            easing: Easing.linear,
-            useNativeDriver: false,
-          }),
-          Animated.timing(anim, {
-            toValue: 0,
-            duration: 0,
-            useNativeDriver: false,
-          }),
-        ])
-      )
-    );
-
-    spinA.start();
-    spinB.start();
-    breathe.start();
-    pLoops.forEach((l) => l.start());
-
-    return () => {
-      spinA.stop();
-      spinB.stop();
-      breathe.stop();
-      pLoops.forEach((l) => l.stop());
-    };
+    loop.start();
+    return () => loop.stop();
   }, []);
 
-  // Transisi warna latar saat scene berganti
-  useEffect(() => {
-    Animated.timing(bgAnim, {
-      toValue: sceneIndex,
-      duration: 950,
-      easing: Easing.inOut(Easing.cubic),
-      useNativeDriver: false,
-    }).start();
-  }, [sceneIndex]);
-
-  // Koreografi masuk tiap scene (kinetic entrance)
   useEffect(() => {
     headerFade.setValue(0);
     headerY.setValue(18);
     lineScale.setValue(0);
     headlineFade.setValue(0);
-    headlineY.setValue(20);
+    headlineScale.setValue(0.93);
     ctaFade.setValue(0);
     ctaScale.setValue(0.95);
     itemFades.forEach((a) => a.setValue(0));
-    itemYs.forEach((a) => a.setValue(24));
+    itemScales.forEach((a) => a.setValue(0.92));
+    warpBurst.setValue(0);
 
+    const ease = Easing.out(Easing.cubic);
     const anims: Animated.CompositeAnimation[] = [
-      Animated.parallel([
-        Animated.timing(headerFade, {
-          toValue: 1,
-          duration: 620,
-          easing: Easing.out(Easing.cubic),
-          useNativeDriver: false,
-        }),
-        Animated.timing(headerY, {
-          toValue: 0,
-          duration: 620,
-          easing: Easing.out(Easing.cubic),
-          useNativeDriver: false,
-        }),
+      Animated.sequence([
+        Animated.timing(warpBurst, { toValue: 1, duration: 260, easing: Easing.out(Easing.quad), useNativeDriver: USE_NATIVE }),
+        Animated.timing(warpBurst, { toValue: 0, duration: 900, easing: Easing.out(Easing.cubic), useNativeDriver: USE_NATIVE }),
       ]),
-      Animated.timing(lineScale, {
-        toValue: 1,
-        duration: 520,
-        delay: 140,
-        easing: Easing.out(Easing.exp),
-        useNativeDriver: false,
-      }),
       Animated.parallel([
-        Animated.timing(headlineFade, {
-          toValue: 1,
-          duration: 680,
-          delay: 220,
-          easing: Easing.out(Easing.cubic),
-          useNativeDriver: false,
-        }),
-        Animated.timing(headlineY, {
-          toValue: 0,
-          duration: 680,
-          delay: 220,
-          easing: Easing.out(Easing.cubic),
-          useNativeDriver: false,
-        }),
+        Animated.timing(headerFade, { toValue: 1, duration: 620, easing: ease, useNativeDriver: USE_NATIVE }),
+        Animated.timing(headerY, { toValue: 0, duration: 620, easing: ease, useNativeDriver: USE_NATIVE }),
+      ]),
+      Animated.timing(lineScale, { toValue: 1, duration: 520, delay: 140, easing: Easing.out(Easing.exp), useNativeDriver: USE_NATIVE }),
+      Animated.parallel([
+        Animated.timing(headlineFade, { toValue: 1, duration: 700, delay: 200, easing: ease, useNativeDriver: USE_NATIVE }),
+        Animated.timing(headlineScale, { toValue: 1, duration: 800, delay: 200, easing: ease, useNativeDriver: USE_NATIVE }),
       ]),
     ];
 
     scene.items.forEach((_, i) => {
-      const delay = 480 + i * 240;
+      const delay = 460 + i * 230;
       anims.push(
         Animated.parallel([
-          Animated.timing(itemFades[i], {
-            toValue: 1,
-            duration: 660,
-            delay,
-            easing: Easing.out(Easing.cubic),
-            useNativeDriver: false,
-          }),
-          Animated.timing(itemYs[i], {
-            toValue: 0,
-            duration: 660,
-            delay,
-            easing: Easing.out(Easing.cubic),
-            useNativeDriver: false,
-          }),
+          Animated.timing(itemFades[i], { toValue: 1, duration: 650, delay, easing: ease, useNativeDriver: USE_NATIVE }),
+          Animated.timing(itemScales[i], { toValue: 1, duration: 750, delay, easing: ease, useNativeDriver: USE_NATIVE }),
         ])
       );
     });
@@ -348,20 +475,8 @@ export function CinematicLandingPage({ onEnter }: Props) {
     if (scene.isFinal) {
       anims.push(
         Animated.parallel([
-          Animated.timing(ctaFade, {
-            toValue: 1,
-            duration: 650,
-            delay: 750,
-            easing: Easing.out(Easing.cubic),
-            useNativeDriver: false,
-          }),
-          Animated.spring(ctaScale, {
-            toValue: 1,
-            friction: 7,
-            tension: 45,
-            delay: 750,
-            useNativeDriver: false,
-          }),
+          Animated.timing(ctaFade, { toValue: 1, duration: 650, delay: 750, easing: ease, useNativeDriver: USE_NATIVE }),
+          Animated.spring(ctaScale, { toValue: 1, friction: 7, tension: 45, delay: 750, useNativeDriver: USE_NATIVE }),
         ])
       );
     }
@@ -371,42 +486,32 @@ export function CinematicLandingPage({ onEnter }: Props) {
     return () => combo.stop();
   }, [sceneIndex]);
 
-  // Auto-advance progress timeline (berhenti tenang di scene terakhir)
   useEffect(() => {
     progressAnim.setValue(0);
     if (!isPlaying || scene.isFinal) {
       if (scene.isFinal) progressAnim.setValue(1);
       return;
     }
-
     const timer = Animated.timing(progressAnim, {
       toValue: 1,
       duration: scene.durationMs,
       easing: Easing.linear,
       useNativeDriver: false,
     });
-
     timer.start(({ finished }) => {
-      if (finished) {
-        setSceneIndex((prev) => (prev < SCENES.length - 1 ? prev + 1 : prev));
-      }
+      if (finished) setSceneIndex((prev) => (prev < SCENES.length - 1 ? prev + 1 : prev));
     });
-
     return () => timer.stop();
   }, [sceneIndex, isPlaying, scene.durationMs, scene.isFinal]);
 
   const goNext = useCallback(() => {
     if (Platform.OS !== "web") Haptics.selectionAsync();
-    if (sceneIndex < SCENES.length - 1) {
-      setSceneIndex(sceneIndex + 1);
-    }
+    if (sceneIndex < SCENES.length - 1) setSceneIndex(sceneIndex + 1);
   }, [sceneIndex]);
 
   const goPrev = useCallback(() => {
     if (Platform.OS !== "web") Haptics.selectionAsync();
-    if (sceneIndex > 0) {
-      setSceneIndex(sceneIndex - 1);
-    }
+    if (sceneIndex > 0) setSceneIndex(sceneIndex - 1);
   }, [sceneIndex]);
 
   const handleEnter = () => {
@@ -420,272 +525,156 @@ export function CinematicLandingPage({ onEnter }: Props) {
     setIsPlaying(true);
   };
 
-  const bgInterpolated = bgAnim.interpolate({
-    inputRange: SCENES.map((_, i) => i),
-    outputRange: SCENES.map((s) => s.bgColor),
-  });
+  const toggleTheme = () => {
+    if (Platform.OS !== "web") Haptics.selectionAsync();
+    setThemeMode(isDark ? "light" : "dark");
+  };
 
-  const rotateSlow = spinSlow.interpolate({
-    inputRange: [0, 1],
-    outputRange: ["0deg", "360deg"],
-  });
-  const rotateRev = spinReverse.interpolate({
-    inputRange: [0, 1],
-    outputRange: ["360deg", "0deg"],
-  });
-  const breatheScale = pulse.interpolate({
-    inputRange: [0, 1],
-    outputRange: [0.96, 1.04],
-  });
-  const breatheOpacity = pulse.interpolate({
-    inputRange: [0, 1],
-    outputRange: [0.22, 0.42],
-  });
-
-  const orbitSize = Math.min(screenW * 1.15, screenH * 0.72, 560);
+  const glowSize = Math.min(screenW, screenH) * 0.72;
+  const glowScale = pulse.interpolate({ inputRange: [0, 1], outputRange: [0.85, 1.12] });
+  const tunnelScale = warpBurst.interpolate({ inputRange: [0, 1], outputRange: [1, 1.12] });
 
   return (
-    <Animated.View style={[styles.root, { backgroundColor: bgInterpolated }]}>
-      {/* ── Ambient Motion Graphic Geometry Layer ─────────────────────── */}
-      <View pointerEvents="none" style={styles.ambientLayer}>
-        <Animated.View
-          style={[
-            styles.orbitWrap,
-            {
-              width: orbitSize,
-              height: orbitSize,
-              transform: [{ rotate: rotateSlow }, { scale: breatheScale }],
-              opacity: breatheOpacity,
-            },
-          ]}
-        >
-          <Svg width={orbitSize} height={orbitSize} viewBox="0 0 400 400">
-            {/* Lingkaran luar biru safir lembut (senada #00518A) */}
-            <Circle
-              cx="200"
-              cy="200"
-              r="188"
-              stroke="#5A96C4"
-              strokeWidth="1.2"
-              strokeDasharray="10 14"
-              fill="none"
-            />
-            {/* Lingkaran dalam abu-abu halus (menghormati ring abu-abu #E6E6E6 di logo asli) */}
-            <Circle
-              cx="200"
-              cy="200"
-              r="164"
-              stroke="#E6E6E6"
-              strokeWidth="1.4"
-              strokeOpacity="0.48"
-              fill="none"
-            />
-          </Svg>
-        </Animated.View>
-
-        <Animated.View
-          style={[
-            styles.orbitWrap,
-            {
-              width: orbitSize * 0.72,
-              height: orbitSize * 0.72,
-              transform: [{ rotate: rotateRev }],
-              opacity: 0.25,
-            },
-          ]}
-        >
-          <Svg width={orbitSize * 0.72} height={orbitSize * 0.72} viewBox="0 0 300 300">
-            <Circle
-              cx="150"
-              cy="150"
-              r="138"
-              stroke="#E6E6E6"
-              strokeWidth="1"
-              strokeDasharray="3 16"
-              fill="none"
-            />
-          </Svg>
-        </Animated.View>
-
-        {/* Partikel cahaya lembut mengambang ke atas */}
-        {PARTICLES.map((p, i) => {
-          const translateY = particleAnims[i].interpolate({
-            inputRange: [0, 1],
-            outputRange: [screenH * 0.85, -screenH * 0.1],
-          });
-          const translateX = particleAnims[i].interpolate({
-            inputRange: [0, 0.5, 1],
-            outputRange: [0, p.drift, 0],
-          });
-          const pOpacity = particleAnims[i].interpolate({
-            inputRange: [0, 0.2, 0.8, 1],
-            outputRange: [0, 0.42, 0.35, 0],
-          });
-          return (
-            <Animated.View
-              key={i}
-              style={{
-                position: "absolute",
-                left: p.left as any,
-                top: 0,
-                width: p.size,
-                height: p.size,
-                borderRadius: p.size / 2,
-                backgroundColor: i % 2 === 0 ? "#E6E6E6" : "#D8BF84",
-                opacity: pOpacity,
-                transform: [{ translateY }, { translateX }],
-              }}
-            />
-          );
-        })}
-      </View>
-
-      {/* ── Story Progress Bars + Minimal Top Bar ─────────────────────── */}
-      <View
-        style={[
-          styles.topChrome,
-          { paddingTop: insets.top + (Platform.OS === "web" ? 14 : 10) },
-        ]}
+    <View style={[styles.root, { backgroundColor: t.bg }]}>
+      {/* ── Motion graphic: terowongan cahaya kaleidoskop ───────────── */}
+      <Animated.View
+        pointerEvents="none"
+        style={[StyleSheet.absoluteFill, { transform: [{ scale: tunnelScale }] }]}
       >
+        <Animated.View
+          style={{
+            position: "absolute",
+            left: screenW / 2 - glowSize / 2,
+            top: screenH / 2 - glowSize / 2,
+            width: glowSize,
+            height: glowSize,
+            borderRadius: glowSize / 2,
+            backgroundColor: t.glow,
+            transform: [{ scale: glowScale }],
+          }}
+        />
+        <WarpTunnel width={screenW} height={screenH} theme={t} />
+      </Animated.View>
+
+      {/* ── Progress + top bar ──────────────────────────────────────── */}
+      <View style={[styles.topChrome, { paddingTop: insets.top + (Platform.OS === "web" ? 14 : 10) }]}>
         <View style={styles.progressRow}>
           {SCENES.map((s, i) => {
             const widthInterpolated =
               i < sceneIndex
                 ? "100%"
                 : i === sceneIndex
-                ? progressAnim.interpolate({
-                    inputRange: [0, 1],
-                    outputRange: ["0%", "100%"],
-                  })
-                : "0%";
-
+                  ? progressAnim.interpolate({ inputRange: [0, 1], outputRange: ["0%", "100%"] })
+                  : "0%";
             return (
               <Pressable
                 key={s.id}
                 onPress={() => setSceneIndex(i)}
-                style={styles.progressTrack}
+                style={[styles.progressTrack, { backgroundColor: t.track }]}
                 hitSlop={{ top: 8, bottom: 8 }}
               >
-                <Animated.View
-                  style={[styles.progressFill, { width: widthInterpolated }]}
-                />
+                <Animated.View style={[styles.progressFill, { width: widthInterpolated, backgroundColor: t.fill }]} />
               </Pressable>
             );
           })}
         </View>
 
         <View style={styles.topActionRow}>
-          <View style={styles.topBrandPill}>
-            <Text style={styles.topBrandText}>MULAZAMAHKU</Text>
+          <View style={[styles.topBrandPill, { backgroundColor: t.chip, borderColor: t.chipBorder }]}>
+            <Text style={[styles.topBrandText, { color: t.title }]}>MULAZAMAHKU</Text>
           </View>
 
           <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+            <Pressable
+              onPress={toggleTheme}
+              accessibilityLabel={isDark ? "Ganti ke mode terang vanilla" : "Ganti ke mode gelap"}
+              style={({ pressed }) => [
+                styles.iconPill,
+                { backgroundColor: t.chip, borderColor: t.chipBorder, opacity: pressed ? 0.75 : 1 },
+              ]}
+            >
+              <Feather name={isDark ? "sun" : "moon"} size={13} color={t.chipIcon} />
+            </Pressable>
             {!scene.isFinal && (
               <Pressable
                 onPress={() => setIsPlaying((p) => !p)}
                 accessibilityLabel={isPlaying ? "Jeda animasi" : "Putar animasi"}
                 style={({ pressed }) => [
                   styles.iconPill,
-                  { opacity: pressed ? 0.75 : 1 },
+                  { backgroundColor: t.chip, borderColor: t.chipBorder, opacity: pressed ? 0.75 : 1 },
                 ]}
               >
-                <Feather
-                  name={isPlaying ? "pause" : "play"}
-                  size={13}
-                  color="#E6E6E6"
-                />
+                <Feather name={isPlaying ? "pause" : "play"} size={13} color={t.chipIcon} />
               </Pressable>
             )}
             <Pressable
               onPress={handleEnter}
-              style={({ pressed }) => [
-                styles.enterPill,
-                { opacity: pressed ? 0.85 : 1 },
-              ]}
+              style={({ pressed }) => [styles.enterPill, { backgroundColor: t.primaryBg, opacity: pressed ? 0.85 : 1 }]}
             >
-              <Text style={styles.enterPillText}>Masuk</Text>
-              <Feather name="arrow-right" size={13} color="#0E2235" />
+              <Text style={[styles.enterPillText, { color: t.primaryText }]}>Masuk</Text>
+              <Feather name="arrow-right" size={13} color={t.primaryText} />
             </Pressable>
           </View>
         </View>
       </View>
 
-      {/* ── Panggung Motion Graphic Utama ─────────────────────────────── */}
-      <View
-        style={[
+      {/* ── Panggung utama ──────────────────────────────────────────── */}
+      <ScrollView
+        style={{ flex: 1, zIndex: 10 }}
+        contentContainerStyle={[
           styles.stage,
-          {
-            paddingTop: insets.top + 68,
-            paddingBottom: insets.bottom + 76,
-          },
+          { paddingTop: insets.top + 74, paddingBottom: Math.max(insets.bottom, 14) + 72 },
         ]}
+        showsVerticalScrollIndicator={false}
       >
         <View style={styles.stageInner}>
-          {/* Opening Identity dengan Logo Asli + Ring Abu-abu Halus */}
           {scene.isOpening && (
-            <Animated.View
-              style={[
-                styles.openingBrand,
-                {
-                  opacity: headerFade,
-                  transform: [{ translateY: headerY }],
-                },
-              ]}
-            >
-              <View style={styles.logoOrbitalFrame}>
-                <Image
-                  source={require("@/assets/images/logo.png")}
-                  style={styles.logoImg}
-                  resizeMode="contain"
-                />
+            <Animated.View style={[styles.openingBrand, { opacity: headerFade, transform: [{ translateY: headerY }] }]}>
+              <View style={[styles.logoFrame, isDark && { shadowColor: "#E6C17A", shadowOpacity: 0.35 }]}>
+                <Image source={require("@/assets/images/logo.png")} style={styles.logoImg} resizeMode="contain" />
               </View>
-              <Text style={styles.openingTitle}>Mulazamahku</Text>
+              <Text style={[styles.openingTitle, { color: t.title }]}>Mulazamahku</Text>
               <Text
                 numberOfLines={1}
                 adjustsFontSizeToFit
                 minimumFontScale={0.78}
-                style={[
-                  styles.openingSub,
-                  { fontSize: isCompact ? 11.2 : 13.5 },
-                ]}
+                style={[styles.openingSub, { color: t.accent, fontSize: isCompact ? 11.2 : 13.5 }]}
               >
                 {"Bersama Ustadzah Rubeya Litiloly, S.Kom. حفظها\u00A0الله"}
               </Text>
             </Animated.View>
           )}
 
-          {/* Label Tema (tanpa nomor) + Garis Animasi */}
-          <Animated.View
-            style={[
-              styles.tagSection,
-              { opacity: headerFade, transform: [{ translateY: headerY }] },
-            ]}
-          >
-            <Text style={styles.tagText}>{scene.tag}</Text>
+          <Animated.View style={[styles.tagSection, { opacity: headerFade, transform: [{ translateY: headerY }] }]}>
+            <View style={[styles.tagChip, { backgroundColor: t.chip, borderColor: t.chipBorder }]}>
+              <Text style={[styles.tagText, { color: t.muted }]}>{scene.tag}</Text>
+            </View>
             <Animated.View
-              style={[
-                styles.animatedHairline,
-                { transform: [{ scaleX: lineScale }] },
-              ]}
+              style={[styles.animatedHairline, { backgroundColor: t.hairline, transform: [{ scaleX: lineScale }] }]}
             />
           </Animated.View>
 
-          {/* Headline Kinetic Typography */}
-          <Animated.Text
+          <Animated.View
             style={[
-              styles.headline,
+              styles.headlineCard,
               {
-                fontSize: isCompact ? 17.5 : 21,
-                lineHeight: isCompact ? 27 : 31,
+                backgroundColor: t.card,
+                borderColor: t.cardBorder,
                 opacity: headlineFade,
-                transform: [{ translateY: headlineY }],
+                transform: [{ scale: headlineScale }],
               },
             ]}
           >
-            {scene.headline}
-          </Animated.Text>
+            <Text
+              style={[
+                styles.headline,
+                { color: t.ink, fontSize: isCompact ? 17 : 20.5, lineHeight: isCompact ? 26 : 30 },
+              ]}
+            >
+              {scene.headline}
+            </Text>
+          </Animated.View>
 
-          {/* Kutipan Mutiara Ilmu — Bersih, Mengalir, Tanpa Garis Kuning Sisi Kiri */}
           <View style={styles.itemsStack}>
             {scene.items.map((item, idx) => (
               <Animated.View
@@ -693,8 +682,10 @@ export function CinematicLandingPage({ onEnter }: Props) {
                 style={[
                   styles.motionQuoteCard,
                   {
+                    backgroundColor: t.card,
+                    borderColor: t.cardBorder,
                     opacity: itemFades[idx],
-                    transform: [{ translateY: itemYs[idx] }],
+                    transform: [{ scale: itemScales[idx] }],
                   },
                 ]}
               >
@@ -702,10 +693,7 @@ export function CinematicLandingPage({ onEnter }: Props) {
                   <Text
                     style={[
                       styles.quoteArabic,
-                      {
-                        fontSize: isCompact ? 18.5 : 22,
-                        lineHeight: isCompact ? 32 : 38,
-                      },
+                      { color: t.title, fontSize: isCompact ? 18.5 : 22, lineHeight: isCompact ? 32 : 38 },
                     ]}
                   >
                     {item.arabic}
@@ -715,73 +703,52 @@ export function CinematicLandingPage({ onEnter }: Props) {
                   <Text
                     style={[
                       styles.quoteText,
+                      { color: t.ink, fontSize: isCompact ? 13.5 : 15 },
                       item.arabic ? { marginTop: 8 } : null,
-                      { fontSize: isCompact ? 13.5 : 15 },
                     ]}
                   >
                     {item.text}
                   </Text>
                 )}
-                {item.source && (
-                  <Text style={styles.quoteSource}>— {item.source}</Text>
-                )}
+                {item.source && <Text style={[styles.quoteSource, { color: t.accent }]}>— {item.source}</Text>}
               </Animated.View>
             ))}
           </View>
 
-          {/* Finale CTA */}
           {scene.isFinal && (
-            <Animated.View
-              style={[
-                styles.finaleCtaWrap,
-                {
-                  opacity: ctaFade,
-                  transform: [{ scale: ctaScale }],
-                },
-              ]}
-            >
+            <Animated.View style={[styles.finaleCtaWrap, { opacity: ctaFade, transform: [{ scale: ctaScale }] }]}>
               <Pressable
                 onPress={handleEnter}
                 style={({ pressed }) => [
                   styles.finalePrimaryBtn,
-                  { opacity: pressed ? 0.9 : 1 },
+                  { backgroundColor: t.primaryBg, shadowColor: t.primaryBg, opacity: pressed ? 0.9 : 1 },
                 ]}
               >
-                <Text style={styles.finalePrimaryText}>
+                <Text style={[styles.finalePrimaryText, { color: t.primaryText }]}>
                   Insyaallah Siap Membersamai Guru dalam Menuntut Ilmu
                 </Text>
-                <Feather name="arrow-right" size={18} color="#0E2235" />
+                <Feather name="arrow-right" size={18} color={t.primaryText} />
               </Pressable>
-
-              <View style={styles.finaleSecondaryRow}>
-                <Pressable onPress={handleEnter} style={styles.finaleTextBtn}>
-                  <Text style={styles.finaleGhostText}>
-                    Masuk ke Aplikasi Mulazamahku
-                  </Text>
-                </Pressable>
-              </View>
+              <Pressable onPress={handleEnter} style={styles.finaleTextBtn}>
+                <Text style={[styles.finaleGhostText, { color: t.title }]}>Masuk ke Aplikasi Mulazamahku</Text>
+              </Pressable>
             </Animated.View>
           )}
         </View>
-      </View>
+      </ScrollView>
 
-      {/* ── Navigasi Bawah Minimal (Tanpa Teks "Lanjutkan perjalanan") ── */}
-      <View
-        style={[
-          styles.bottomBar,
-          { paddingBottom: Math.max(insets.bottom, 14) + 8 },
-        ]}
-      >
+      {/* ── Navigasi bawah ──────────────────────────────────────────── */}
+      <View style={[styles.bottomBar, { paddingBottom: Math.max(insets.bottom, 14) + 8 }]}>
         <Pressable
           onPress={goPrev}
           disabled={sceneIndex === 0}
           style={({ pressed }) => [
             styles.navCircleBtn,
-            { opacity: sceneIndex === 0 ? 0.28 : pressed ? 0.7 : 0.9 },
+            { backgroundColor: t.chip, borderColor: t.chipBorder, opacity: sceneIndex === 0 ? 0.35 : pressed ? 0.7 : 1 },
           ]}
           accessibilityLabel="Adegan sebelumnya"
         >
-          <Feather name="chevron-left" size={18} color="#E6E6E6" />
+          <Feather name="chevron-left" size={18} color={t.chipIcon} />
         </Pressable>
 
         <View style={styles.dotsRow}>
@@ -792,150 +759,55 @@ export function CinematicLandingPage({ onEnter }: Props) {
                 key={s.id}
                 onPress={() => setSceneIndex(i)}
                 hitSlop={8}
-                style={[
-                  styles.dot,
-                  {
-                    width: active ? 22 : 6,
-                    backgroundColor: active
-                      ? "#D8BF84"
-                      : "rgba(230,230,230,0.34)",
-                  },
-                ]}
+                style={[styles.dot, { width: active ? 22 : 6, backgroundColor: active ? t.fill : t.dotInactive }]}
               />
             );
           })}
         </View>
 
-        {scene.isFinal ? (
-          <Pressable
-            onPress={handleReplay}
-            style={({ pressed }) => [
-              styles.navCircleBtn,
-              { opacity: pressed ? 0.7 : 0.92 },
-            ]}
-            accessibilityLabel="Putar ulang"
-          >
-            <Feather name="rotate-ccw" size={15} color="#D8BF84" />
-          </Pressable>
-        ) : (
-          <Pressable
-            onPress={goNext}
-            style={({ pressed }) => [
-              styles.navCircleBtn,
-              { opacity: pressed ? 0.7 : 0.92 },
-            ]}
-            accessibilityLabel="Adegan berikutnya"
-          >
-            <Feather name="chevron-right" size={18} color="#E6E6E6" />
-          </Pressable>
-        )}
+        <Pressable
+          onPress={scene.isFinal ? handleReplay : goNext}
+          style={({ pressed }) => [
+            styles.navCircleBtn,
+            { backgroundColor: t.chip, borderColor: t.chipBorder, opacity: pressed ? 0.7 : 1 },
+          ]}
+          accessibilityLabel={scene.isFinal ? "Putar ulang" : "Adegan berikutnya"}
+        >
+          <Feather
+            name={scene.isFinal ? "rotate-ccw" : "chevron-right"}
+            size={scene.isFinal ? 15 : 18}
+            color={t.chipIcon}
+          />
+        </Pressable>
       </View>
-    </Animated.View>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  root: {
-    flex: 1,
-    overflow: "hidden",
-  },
-  ambientLayer: {
-    ...StyleSheet.absoluteFillObject,
-    alignItems: "center",
-    justifyContent: "center",
-    overflow: "hidden",
-  },
-  orbitWrap: {
-    position: "absolute",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  topChrome: {
-    position: "absolute",
-    top: 0,
-    left: 0,
-    right: 0,
-    zIndex: 20,
-    paddingHorizontal: 18,
-  },
-  progressRow: {
-    flexDirection: "row",
-    gap: 5,
-    marginBottom: 12,
-  },
-  progressTrack: {
-    flex: 1,
-    height: 3,
-    borderRadius: 2,
-    backgroundColor: "rgba(230,230,230,0.2)",
-    overflow: "hidden",
-  },
-  progressFill: {
-    height: "100%",
-    borderRadius: 2,
-    backgroundColor: "#D8BF84",
-  },
-  topActionRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-  },
-  topBrandPill: {
-    backgroundColor: "rgba(230,230,230,0.09)",
-    borderWidth: 1,
-    borderColor: "rgba(230,230,230,0.22)",
-    paddingHorizontal: 12,
-    paddingVertical: 5,
-    borderRadius: 20,
-  },
-  topBrandText: {
-    fontSize: 10.5,
-    fontFamily: "Inter_700Bold",
-    color: "#E6E6E6",
-    letterSpacing: 1.5,
-  },
+  root: { flex: 1, overflow: "hidden" },
+  spoke: { position: "absolute", width: 0, height: 0 },
+  topChrome: { position: "absolute", top: 0, left: 0, right: 0, zIndex: 20, paddingHorizontal: 18 },
+  progressRow: { flexDirection: "row", gap: 5, marginBottom: 12 },
+  progressTrack: { flex: 1, height: 3, borderRadius: 2, overflow: "hidden" },
+  progressFill: { height: "100%", borderRadius: 2 },
+  topActionRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
+  topBrandPill: { borderWidth: 1, paddingHorizontal: 12, paddingVertical: 5, borderRadius: 20 },
+  topBrandText: { fontSize: 10.5, fontFamily: "Inter_700Bold", letterSpacing: 1.5 },
   iconPill: {
     width: 30,
     height: 30,
     borderRadius: 15,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: "rgba(230,230,230,0.12)",
     borderWidth: 1,
-    borderColor: "rgba(230,230,230,0.22)",
   },
-  enterPill: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 5,
-    backgroundColor: "#D8BF84",
-    paddingHorizontal: 13,
-    paddingVertical: 6,
-    borderRadius: 20,
-  },
-  enterPillText: {
-    fontSize: 12,
-    fontFamily: "Inter_700Bold",
-    color: "#0E2235",
-  },
-  stage: {
-    flex: 1,
-    paddingHorizontal: 22,
-    justifyContent: "center",
-    alignItems: "center",
-    zIndex: 10,
-  },
-  stageInner: {
-    width: "100%",
-    maxWidth: 620,
-    alignItems: "center",
-  },
-  openingBrand: {
-    alignItems: "center",
-    width: "100%",
-    marginBottom: 18,
-  },
-  logoOrbitalFrame: {
+  enterPill: { flexDirection: "row", alignItems: "center", gap: 5, paddingHorizontal: 13, paddingVertical: 6, borderRadius: 20 },
+  enterPillText: { fontSize: 12, fontFamily: "Inter_700Bold" },
+  stage: { flexGrow: 1, paddingHorizontal: 22, justifyContent: "center", alignItems: "center" },
+  stageInner: { width: "100%", maxWidth: 620, alignItems: "center" },
+  openingBrand: { alignItems: "center", width: "100%", marginBottom: 16 },
+  logoFrame: {
     width: 82,
     height: 82,
     borderRadius: 41,
@@ -943,134 +815,59 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     marginBottom: 10,
-    // Tanpa border tebal luar agar ring biru #00518A + abu-abu halus #E6E6E6 asli logo terlihat jernih
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.28,
-    shadowRadius: 16,
-    elevation: 8,
+    shadowColor: "#0C2948",
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.18,
+    shadowRadius: 18,
+    elevation: 6,
     overflow: "hidden",
   },
-  logoImg: {
+  logoImg: { width: "100%", height: "100%" },
+  openingTitle: { fontSize: 26, fontFamily: "Inter_700Bold", letterSpacing: 0.4, marginBottom: 2 },
+  openingSub: { fontFamily: "Inter_500Medium", textAlign: "center", width: "100%", paddingHorizontal: 4 },
+  tagSection: { alignItems: "center", marginBottom: 12 },
+  tagChip: { borderWidth: 1, borderRadius: 20, paddingHorizontal: 12, paddingVertical: 5, marginBottom: 8 },
+  tagText: { fontSize: 10.5, fontFamily: "Inter_700Bold", letterSpacing: 1.6, textAlign: "center" },
+  animatedHairline: { width: 54, height: 1.5, borderRadius: 1 },
+  headlineCard: {
     width: "100%",
-    height: "100%",
-  },
-  openingTitle: {
-    fontSize: 26,
-    fontFamily: "Inter_700Bold",
-    color: "#F4F7FA",
-    letterSpacing: 0.4,
-    marginBottom: 2,
-  },
-  openingSub: {
-    fontFamily: "Inter_500Medium",
-    color: "#D8BF84",
-    textAlign: "center",
-    width: "100%",
-    paddingHorizontal: 4,
-  },
-  tagSection: {
-    alignItems: "center",
-    marginBottom: 14,
-  },
-  tagText: {
-    fontSize: 10.5,
-    fontFamily: "Inter_700Bold",
-    color: "#E6E6E6",
-    opacity: 0.85,
-    letterSpacing: 1.8,
-    textAlign: "center",
-    marginBottom: 8,
-  },
-  animatedHairline: {
-    width: 54,
-    height: 1.5,
-    borderRadius: 1,
-    backgroundColor: "#D8BF84",
-  },
-  headline: {
-    fontFamily: "Inter_600SemiBold",
-    color: "#F4F7FA",
-    textAlign: "center",
-    marginBottom: 20,
-    paddingHorizontal: 4,
-  },
-  itemsStack: {
-    width: "100%",
-    gap: 12,
-  },
-  motionQuoteCard: {
-    width: "100%",
-    backgroundColor: "rgba(230,230,230,0.065)",
     borderRadius: 18,
     borderWidth: 1,
-    borderColor: "rgba(230,230,230,0.14)",
+    paddingVertical: 16,
+    paddingHorizontal: 18,
+    marginBottom: 12,
+  },
+  headline: { fontFamily: "Inter_600SemiBold", textAlign: "center" },
+  itemsStack: { width: "100%", gap: 12 },
+  motionQuoteCard: {
+    width: "100%",
+    borderRadius: 18,
+    borderWidth: 1,
     paddingVertical: 16,
     paddingHorizontal: 20,
     alignItems: "center",
   },
-  quoteArabic: {
-    fontFamily: "Inter_600SemiBold",
-    color: "#FFFDF7",
-    textAlign: "center",
-  },
-  quoteText: {
-    fontFamily: "Inter_400Regular",
-    color: "#DDE6EE",
-    textAlign: "center",
-    lineHeight: 22,
-  },
-  quoteSource: {
-    fontSize: 12.5,
-    fontFamily: "Inter_500Medium",
-    color: "#D8BF84",
-    textAlign: "center",
-    marginTop: 8,
-  },
-  finaleCtaWrap: {
-    width: "100%",
-    alignItems: "center",
-    marginTop: 22,
-    gap: 8,
-  },
+  quoteArabic: { fontFamily: "Inter_600SemiBold", textAlign: "center" },
+  quoteText: { fontFamily: "Inter_400Regular", textAlign: "center", lineHeight: 22 },
+  quoteSource: { fontSize: 12.5, fontFamily: "Inter_500Medium", textAlign: "center", marginTop: 8 },
+  finaleCtaWrap: { width: "100%", alignItems: "center", marginTop: 20, gap: 6 },
   finalePrimaryBtn: {
     width: "100%",
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
     gap: 10,
-    backgroundColor: "#D8BF84",
     paddingVertical: 14,
     paddingHorizontal: 18,
     borderRadius: 16,
-    shadowColor: "#000",
     shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.22,
-    shadowRadius: 12,
+    shadowOpacity: 0.3,
+    shadowRadius: 14,
     elevation: 5,
   },
-  finalePrimaryText: {
-    fontSize: 13.5,
-    fontFamily: "Inter_700Bold",
-    color: "#0E2235",
-    textAlign: "center",
-    flexShrink: 1,
-  },
-  finaleSecondaryRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  finaleTextBtn: {
-    paddingVertical: 8,
-    paddingHorizontal: 12,
-  },
-  finaleGhostText: {
-    fontSize: 13,
-    fontFamily: "Inter_600SemiBold",
-    color: "#E6E6E6",
-    textDecorationLine: "underline",
-  },
+  finalePrimaryText: { fontSize: 13.5, fontFamily: "Inter_700Bold", textAlign: "center", flexShrink: 1 },
+  finaleTextBtn: { paddingVertical: 8, paddingHorizontal: 12 },
+  finaleGhostText: { fontSize: 13, fontFamily: "Inter_600SemiBold", textDecorationLine: "underline" },
   bottomBar: {
     position: "absolute",
     left: 0,
@@ -1088,17 +885,8 @@ const styles = StyleSheet.create({
     borderRadius: 19,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: "rgba(230,230,230,0.09)",
     borderWidth: 1,
-    borderColor: "rgba(230,230,230,0.18)",
   },
-  dotsRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 7,
-  },
-  dot: {
-    height: 6,
-    borderRadius: 3,
-  },
+  dotsRow: { flexDirection: "row", alignItems: "center", gap: 7 },
+  dot: { height: 6, borderRadius: 3 },
 });

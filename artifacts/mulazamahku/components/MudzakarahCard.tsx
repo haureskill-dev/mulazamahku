@@ -48,7 +48,7 @@ export function MudzakarahCard({ topic, onPress }: Props) {
       <View style={styles.footer}>
         <View style={styles.authorRow}>
           <View style={[styles.avatar, { backgroundColor: colors.highlight }]}>
-            <Text style={[styles.avatarText, { color: colors.primary }]}>
+            <Text style={[styles.avatarText, { color: colors.accentText }]}>
               {topic.authorName.charAt(0)}
             </Text>
           </View>

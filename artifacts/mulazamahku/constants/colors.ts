@@ -1,93 +1,95 @@
 /**
- * Palet warna Mulazamahku — kombinasi Pinterest Editorial + warna logo asli:
- *   • Warm Linen Cream       : #F7F4EE (latar hangat, tenang, & elegan)
- *   • Crisp White Card       : #FFFFFF (kontras bersih & airy)
- *   • Logo Sapphire Blue     : #0F4C7A (berakar dari #00518A logo asli)
- *   • Dove-Gray Hairline     : #E5DFD5 / #EEF2F5 (senada ring abu-abu #E6E6E6 logo)
- *   • Muted Champagne Sand   : #BFA065 (aksen hangat ala board Pinterest)
- *   • Warm Charcoal-Navy Ink : #202A36 (lebih lembut daripada hitam pekat)
+ * Palet warna Mulazamahku — Regal Heritage Navy, Ocean Sapphire, Antique/Champagne Gold & Soft Vanilla
+ * Berdasarkan 4 referensi palet Pinterest:
+ *   1. Noguchi Blue Palette : Deep Navy #0C2948 · Slate Ocean #325675 · Antique Gold #CDA04F · Soft Steel #7793AB
+ *   2. Glowup Sapphire      : Sapphire #3C507D · Royal Blue #112250 · Quicksand #E0C58F · Swan Wing #F5F0E9 · Shellstone #D9CBC2
+ *   3. Regal Heritage       : Midnight Navy · Royal Gold · Ivory Stone
+ *   4. Navy & Gold Classic  : Navy Blue #0D1B2A · Ocean Blue #1B365D · Antique Gold #C99A47 · Champagne Gold #E6C17A · Ivory #F5EBDD
  */
 
 const light = {
-  text: "#202A36",
-  tint: "#0F4C7A",
+  text: "#0D1B2A",              // Navy Blue pekat & tajam
+  tint: "#0C2948",              // Deep Navy
 
-  background: "#F7F4EE",        // warm linen cream ala Pinterest
-  foreground: "#202A36",
+  background: "#FCFBF7",        // Soft Vanilla White (selaras Swan Wing #F5F0E9, bukan krem kecoklatan)
+  foreground: "#0D1B2A",        // Navy Blue (#0D1B2A)
 
-  card: "#FFFFFF",
-  cardForeground: "#202A36",
+  card: "#FFFFFF",              // Kartu putih bersih
+  cardForeground: "#0D1B2A",
 
-  primary: "#0F4C7A",           // sapphire logo asli yang diperhalus
+  primary: "#0C2948",           // Deep Navy (#0C2948)
   primaryForeground: "#FFFFFF",
 
-  secondary: "#326E9B",         // coastal denim blue yang lembut
+  secondary: "#325675",         // Slate Ocean Blue (#325675)
   secondaryForeground: "#FFFFFF",
 
-  gold: "#BFA065",              // muted champagne sand
-  goldLight: "#F4ECDB",         // butter-cream lembut untuk chip/badge
-  goldForeground: "#59461E",
+  gold: "#C99A47",              // Antique / Royal Gold (#C99A47 / #CDA04F)
+  goldLight: "#F8F0DC",         // Soft Champagne-Vanilla (#F5EBDD diperhalus)
+  goldForeground: "#6B4C14",    // Emas tua tajam di atas goldLight
 
-  muted: "#EBE7DF",             // warm parchment-gray
-  mutedForeground: "#746F68",   // warm taupe-slate lembut & nyaman dibaca
+  muted: "#F3F0E8",             // Swan Wing lembut (#F5F0E9)
+  mutedForeground: "#51657A",   // Slate-steel nyaman dibaca (kontras > 5.8:1)
 
-  accent: "#DDD5C7",            // warm sandstone
-  accentForeground: "#202A36",
+  accent: "#E8E2D5",            // Ivory Stone / Shellstone halus
+  accentForeground: "#0D1B2A",
 
-  destructive: "#B95D56",       // soft dusty terracotta
+  destructive: "#B95D56",
   destructiveForeground: "#FFFFFF",
 
-  border: "#E5DFD5",            // hairline linen halus
-  input: "#E5DFD5",
+  border: "#E6E1D6",            // Hairline Ivory Stone halus
+  input: "#E6E1D6",
 
-  surface: "#FAF8F4",           // soft alabaster
-  highlight: "#EEF2F5",         // dove-blue mist senada ring abu-abu logo (#E6E6E6)
+  surface: "#F7F4EC",           // Swan Wing / Vanilla Ivory (#F5F0E9)
+  highlight: "#ECF1F6",         // Kabut tipis Soft Steel Blue (#7793AB)
 
-  // Warna header (sapphire bergradasi lembut)
-  header: "#0F4C7A",
-  headerAlt: "#25628E",
-  // Warna teks/ikon aksen di atas background terang
-  accentText: "#164B73",
+  // Gradasi header: Navy Blue (#0D1B2A) → Ocean Blue (#1B365D)
+  header: "#0D1B2A",
+  headerAlt: "#1B365D",
+  // Warna teks/ikon aksen di atas latar terang
+  accentText: "#1B365D",        // Ocean Blue (#1B365D)
 };
 
+// Mode Gelap — Midnight Navy & Champagne Gold dengan keterbacaan tinggi (WCAG AA/AAA)
 const dark: typeof light = {
-  text: "#EFECE6",
-  tint: "#98C1DE",
+  text: "#F5F0E9",              // Swan Wing Ivory (#F5F0E9) — lembut & kontras > 13:1
+  tint: "#E6C17A",              // Champagne Gold (#E6C17A) untuk tab aktif
 
-  background: "#121820",        // warm charcoal-sapphire
-  foreground: "#EFECE6",
+  background: "#091420",        // Deep Midnight Navy (turunan #0D1B2A)
+  foreground: "#F5F0E9",        // Swan Wing Ivory (#F5F0E9)
 
-  card: "#1D2733",
-  cardForeground: "#EFECE6",
+  card: "#112236",              // Midnight-Ocean Navy card (terpisah jelas dari latar)
+  cardForeground: "#F5F0E9",
 
-  primary: "#3A76A3",           // denim sapphire lembut
+  primary: "#325675",           // Slate Ocean Blue (#325675 — kontras putih > 7.4:1)
   primaryForeground: "#FFFFFF",
 
-  secondary: "#28597F",
+  secondary: "#3C507D",         // Sapphire (#3C507D)
   secondaryForeground: "#FFFFFF",
 
-  gold: "#D5BA82",              // warm champagne sand
-  goldLight: "#373022",
-  goldForeground: "#F2E5C7",
+  gold: "#E6C17A",              // Champagne Gold (#E6C17A / Quicksand #E0C58F)
+  goldLight: "#2A251A",         // Latar chip emas gelap hangat
+  goldForeground: "#F5EBDD",    // Ivory (#F5EBDD)
 
-  muted: "#252E39",
-  mutedForeground: "#99A1AA",
+  muted: "#182D45",             // Ocean Blue muted
+  mutedForeground: "#B9C9D8",   // Soft Steel Blue terang (kontras > 8.4:1 di atas card)
 
-  accent: "#343F4C",
-  accentForeground: "#EFECE6",
+  accent: "#213A57",
+  accentForeground: "#F5F0E9",
 
-  destructive: "#D9817A",
+  destructive: "#E8938C",
   destructiveForeground: "#FFFFFF",
 
-  border: "#2C3744",
-  input: "#2C3744",
+  border: "#233C5A",            // Pemisah kartu Ocean Blue jelas
+  input: "#2A4668",
 
-  surface: "#171F29",
-  highlight: "#22303F",
+  surface: "#0D1B2A",           // Navy Blue (#0D1B2A)
+  highlight: "#19304B",         // Ocean Blue (#1B365D diperhalus)
 
-  header: "#122638",
-  headerAlt: "#1F3E58",
-  accentText: "#98C1DE",
+  // Gradasi header: Navy Blue (#0D1B2A) → Ocean Blue (#1B365D)
+  header: "#0D1B2A",
+  headerAlt: "#1B365D",
+  // Warna teks/ikon aksen di atas latar gelap (turunan terang #7793AB)
+  accentText: "#AAC4DC",
 };
 
 const colors = {

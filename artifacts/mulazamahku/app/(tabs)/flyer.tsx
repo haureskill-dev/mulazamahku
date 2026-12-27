@@ -461,7 +461,7 @@ export default function FlyerScreen() {
                 >
                   {item.keterangan}
                 </Text>
-                <Text style={{ color: colors.primary, fontSize: 11, marginTop: 4, fontWeight: "500", textAlign: "left" }}>
+                <Text style={{ color: colors.accentText, fontSize: 11, marginTop: 4, fontWeight: "500", textAlign: "left" }}>
                   Ketuk untuk menyalin teks
                 </Text>
               </Pressable>
@@ -594,8 +594,8 @@ export default function FlyerScreen() {
                     opacity: pressed ? 0.7 : 1,
                   }]}
                 >
-                  <Feather name="image" size={16} color={colors.primary} />
-                  <Text style={{ fontSize: 13, fontFamily: "Inter_600SemiBold", color: colors.primary }}>
+                  <Feather name="image" size={16} color={colors.accentText} />
+                  <Text style={{ fontSize: 13, fontFamily: "Inter_600SemiBold", color: colors.accentText }}>
                     Ganti Gambar
                   </Text>
                 </Pressable>
@@ -641,7 +641,7 @@ export default function FlyerScreen() {
               ]}
             >
               <View style={{ flexDirection: "row", alignItems: "center", gap: 8, flex: 1 }}>
-                <Feather name="calendar" size={16} color={colors.primary} />
+                <Feather name="calendar" size={16} color={colors.accentText} />
                 <Text
                   style={[
                     styles.formSelectText,

@@ -75,8 +75,8 @@ export function CanvaCarousel({
               style={({ pressed }) => [styles.actionBtn, { opacity: pressed ? 0.6 : 1 }]}
               hitSlop={8}
             >
-              <Text style={[styles.actionText, { color: colors.primary }]}>{actionText}</Text>
-              <Feather name="chevron-right" size={16} color={colors.primary} />
+              <Text style={[styles.actionText, { color: colors.accentText }]}>{actionText}</Text>
+              <Feather name="chevron-right" size={16} color={colors.accentText} />
             </Pressable>
           )}
         </View>

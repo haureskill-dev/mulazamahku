@@ -14,6 +14,7 @@ import * as Updates from "expo-updates";
 import { useThemeState, setThemeMode } from "@/services/themeStore";
 import { supabase } from "@/services/supabase";
 import { UserRole } from "@/types";
+import { CinematicLandingPage } from "@/components/CinematicLandingPage";
 
 
 function formatDate(iso: string) {
@@ -42,8 +43,19 @@ function SettingItem({ icon, label, value, onPress, danger }: SettingItemProps) 
         { borderBottomColor: colors.border, opacity: pressed ? 0.7 : 1 },
       ]}
     >
-      <View style={[styles.settingIcon, { backgroundColor: danger ? "#FEE8E8" : colors.highlight }]}>
-        <Feather name={icon} size={16} color={danger ? colors.destructive : colors.primary} />
+      <View
+        style={[
+          styles.settingIcon,
+          {
+            backgroundColor: danger
+              ? colors.isDark
+                ? "rgba(232,147,140,0.16)"
+                : "#FEE8E8"
+              : colors.highlight,
+          },
+        ]}
+      >
+        <Feather name={icon} size={16} color={danger ? colors.destructive : colors.accentText} />
       </View>
       <Text style={[styles.settingLabel, { color: danger ? colors.destructive : colors.foreground }]}>
         {label}
@@ -115,6 +127,7 @@ export default function ProfileScreen() {
 
   // Edit Name State
   const [editModalVisible, setEditModalVisible] = useState(false);
+  const [landingModalVisible, setLandingModalVisible] = useState(false);
   const [newName, setNewName] = useState("");
   const [savingName, setSavingName] = useState(false);
 
@@ -600,7 +613,16 @@ export default function ProfileScreen() {
       <View style={styles.section}>
         <Text style={[styles.sectionLabel, { color: colors.mutedForeground }]}>TENTANG</Text>
         <View style={[styles.settingGroup, { backgroundColor: colors.card, borderColor: colors.border }]}>
-          <SettingItem icon="info" label="Versi Aplikasi" value="1.0.0" />
+          <SettingItem icon="info" label="Versi Aplikasi" value="1.0.1" />
+          <SettingItem
+            icon="compass"
+            label="Mutiara Mulazamah"
+            value="Buka"
+            onPress={() => {
+              if (Platform.OS !== "web") Haptics.selectionAsync();
+              setLandingModalVisible(true);
+            }}
+          />
           <SettingItem icon="heart" label="Mulazamahku" value="Thalabul 'Ilmi" />
           <Pressable
             onPress={handleCheckUpdate}
@@ -612,9 +634,9 @@ export default function ProfileScreen() {
           >
             <View style={[styles.settingIcon, { backgroundColor: colors.highlight }]}>
               {updating ? (
-                <ActivityIndicator size={16} color={colors.primary} />
+                <ActivityIndicator size={16} color={colors.accentText} />
               ) : (
-                <Feather name="refresh-cw" size={16} color={colors.primary} />
+                <Feather name="refresh-cw" size={16} color={colors.accentText} />
               )}
             </View>
             <Text style={[styles.settingLabel, { color: colors.foreground }]}>
@@ -716,6 +738,15 @@ export default function ProfileScreen() {
             </View>
           </View>
         </KeyboardAvoidingView>
+      </Modal>
+
+      <Modal
+        visible={landingModalVisible}
+        animationType="fade"
+        presentationStyle="fullScreen"
+        onRequestClose={() => setLandingModalVisible(false)}
+      >
+        <CinematicLandingPage onEnter={() => setLandingModalVisible(false)} />
       </Modal>
     </View>
   );

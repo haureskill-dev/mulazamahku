@@ -60,8 +60,8 @@ export function NoteCard({ note, onEdit, onDelete }: Props) {
       <View style={styles.footer}>
         {note.kajianJudul && (
           <View style={[styles.kajianTag, { backgroundColor: colors.highlight }]}>
-            <Feather name="bookmark" size={10} color={colors.primary} />
-            <Text style={[styles.kajianTagText, { color: colors.primary }]} numberOfLines={1}>
+            <Feather name="bookmark" size={10} color={colors.accentText} />
+            <Text style={[styles.kajianTagText, { color: colors.accentText }]} numberOfLines={1}>
               {note.kajianJudul}
             </Text>
           </View>
