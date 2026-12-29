@@ -11,7 +11,7 @@ import {
   useWindowDimensions,
   View,
 } from "react-native";
-import Svg, { Circle, Ellipse, G, Line, Path, Rect } from "react-native-svg";
+import Svg, { Circle, Ellipse, G, Path } from "react-native-svg";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Feather } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
@@ -38,7 +38,7 @@ const SCENES: MotionScene[] = [
   {
     id: "opening",
     tag: "MUHASABAH PENUNTUT ILMU",
-    durationMs: 8800,
+    durationMs: 9000,
     isOpening: true,
     headline:
       "Pernahkah merasa lelah berjalan sendiri dalam menuntut ilmu, bingung harus mulai dari mana, atau mudah terputus di tengah jalan?",
@@ -50,7 +50,7 @@ const SCENES: MotionScene[] = [
   {
     id: "keteguhan",
     tag: "RAHASIA KETEGUHAN · MULAZAMAH",
-    durationMs: 8800,
+    durationMs: 9000,
     headline:
       "Mengapa para ulama kokoh di atas ilmu? Karena mereka menetap lama bersama guru yang membimbing dari ilmu dasar hingga puncak.",
     items: [
@@ -62,7 +62,7 @@ const SCENES: MotionScene[] = [
   {
     id: "tiga-jengkal",
     tag: "TIGA JENGKAL ILMU & KESABARAN",
-    durationMs: 9200,
+    durationMs: 9500,
     headline:
       "Di jengkal manakah hati kita berada hari ini? Semakin dalam ilmu seorang penuntut ilmu, semakin lapang tawadhunya.",
     items: [
@@ -79,7 +79,7 @@ const SCENES: MotionScene[] = [
   {
     id: "adab",
     tag: "ADAB & KELAPANGAN HATI",
-    durationMs: 8800,
+    durationMs: 9000,
     headline:
       "Bagaimana menjaga adab kepada sang guru, menjauhi fanatisme buta, serta tetap istiqomah meraih ilmu semampu kita?",
     items: [
@@ -91,7 +91,7 @@ const SCENES: MotionScene[] = [
   {
     id: "waktu",
     tag: "KEBERKAHAN WAKTU & USIA",
-    durationMs: 8800,
+    durationMs: 9000,
     headline:
       "Merasa waktu selalu sempit di tengah kesibukan? Ingatlah siapa Pemilik waktu dan mohonlah keberkahan usia kepada-Nya.",
     items: [
@@ -104,7 +104,7 @@ const SCENES: MotionScene[] = [
   {
     id: "solusi",
     tag: "SOLUSI & SAHABAT SATU VISI",
-    durationMs: 9500,
+    durationMs: 9800,
     isFinal: true,
     headline:
       "Kini Anda tidak berjalan sendirian. Mulazamahku hadir membersamai jadwal kajian, catatan materi guru, kitab rujukan, dan mudzakarah bersama sahabat satu visi.",
@@ -118,44 +118,38 @@ const SCENES: MotionScene[] = [
 ];
 
 /**
- * Palet Estetik & Lembut (4 Referensi Pinterest: Regal Navy, Ocean/Steel Blue,
+ * Palet Lembut & Teduh (4 Referensi Pinterest: Regal Navy, Ocean/Steel Blue,
  * Antique/Champagne Gold, & Soft Vanilla / Swan Wing)
  */
 const THEMES = {
   light: {
     bg: "#FCFBF7",
-    washA: "rgba(119,147,171,0.09)",
-    washB: "rgba(224,197,143,0.16)",
-    frameBorder: "rgba(12,41,72,0.06)",
-    // Warna atribut latar sudut
-    cornerPrimary: "rgba(27,54,93,0.16)",
-    cornerSecondary: "rgba(119,147,171,0.22)",
-    cornerGold: "rgba(201,154,71,0.26)",
-    cornerFillGold: "rgba(224,197,143,0.12)",
-    cornerFillBlue: "rgba(119,147,171,0.08)",
-    // Warna panggung motion graphic kitab terbuka & pena menulis tinta
-    bookCover: "#325675",
-    bookCoverStroke: "rgba(12,41,72,0.42)",
-    pageBg: "#FFFDF8",
-    pageBgFlip: "#F7F2E6",
-    pageBorder: "rgba(50,86,117,0.34)",
-    spineColor: "#1B365D",
-    inkGold: "#C99A47",
-    inkNavy: "rgba(27,54,93,0.62)",
-    penBody: "#1B365D",
-    penAccent: "#C99A47",
-    inkwellGlass: "rgba(119,147,171,0.20)",
-    inkwellLiquid: "rgba(12,41,72,0.58)",
-    deskLine: "rgba(50,86,117,0.16)",
-    // Tipografi & kartu
+    washA: "rgba(119,147,171,0.08)",
+    washB: "rgba(224,197,143,0.14)",
+    // Ilustrasi kitab besar di latar belakang (halus & menyatu sebagai watermark hidup)
+    bgArtOpacity: 0.34,
+    coverFill: "rgba(50,86,117,0.16)",
+    coverStroke: "rgba(12,41,72,0.38)",
+    pageFill: "rgba(255,253,247,0.92)",
+    pageFanFill: "rgba(245,240,230,0.85)",
+    pageStroke: "rgba(50,86,117,0.34)",
+    pageMargin: "rgba(201,154,71,0.28)",
+    spineShadow: "rgba(12,41,72,0.10)",
+    inkGold: "rgba(184,134,45,0.82)",
+    inkScript: "rgba(27,54,93,0.62)",
+    penShaft: "rgba(12,41,72,0.72)",
+    penGold: "rgba(184,134,45,0.88)",
+    inkwellFill: "rgba(119,147,171,0.18)",
+    inkwellLiquid: "rgba(12,41,72,0.48)",
+    // Tipografi & kartu transparan lembut agar latar kitab tetap tampak samar di belakang
     title: "#0C2948",
     ink: "#152638",
     muted: "#4A6075",
     accent: "#A87D32",
     hairline: "rgba(201,154,71,0.65)",
-    card: "rgba(255,255,255,0.84)",
+    card: "rgba(255,255,255,0.74)",
     cardBorder: "rgba(12,41,72,0.09)",
-    chip: "rgba(247,244,236,0.92)",
+    chip: "rgba(247,244,236,0.90)",
     chipBorder: "rgba(12,41,72,0.11)",
     chipIcon: "#1B365D",
     primaryBg: "#0C2948",
@@ -166,35 +160,29 @@ const THEMES = {
   dark: {
     bg: "#0B1623",
     washA: "rgba(60,80,125,0.14)",
-    washB: "rgba(230,193,122,0.07)",
-    frameBorder: "rgba(245,240,233,0.06)",
-    // Warna atribut latar sudut
-    cornerPrimary: "rgba(170,196,220,0.17)",
-    cornerSecondary: "rgba(119,147,171,0.16)",
-    cornerGold: "rgba(230,193,122,0.22)",
-    cornerFillGold: "rgba(230,193,122,0.07)",
-    cornerFillBlue: "rgba(60,80,125,0.13)",
-    // Warna panggung motion graphic kitab terbuka & pena menulis tinta
-    bookCover: "#233C5A",
-    bookCoverStroke: "rgba(230,193,122,0.42)",
-    pageBg: "#15283E",
-    pageBgFlip: "#1B324C",
-    pageBorder: "rgba(170,196,220,0.34)",
-    spineColor: "#DFC082",
-    inkGold: "#E6C17A",
-    inkNavy: "rgba(215,227,238,0.68)",
-    penBody: "#D7E3EE",
-    penAccent: "#E6C17A",
-    inkwellGlass: "rgba(119,147,171,0.22)",
-    inkwellLiquid: "rgba(230,193,122,0.50)",
-    deskLine: "rgba(170,196,220,0.15)",
+    washB: "rgba(230,193,122,0.06)",
+    // Ilustrasi kitab besar di latar belakang mode gelap
+    bgArtOpacity: 0.32,
+    coverFill: "rgba(35,60,90,0.45)",
+    coverStroke: "rgba(230,193,122,0.38)",
+    pageFill: "rgba(19,37,58,0.88)",
+    pageFanFill: "rgba(25,47,73,0.82)",
+    pageStroke: "rgba(170,196,220,0.34)",
+    pageMargin: "rgba(230,193,122,0.26)",
+    spineShadow: "rgba(0,0,0,0.26)",
+    inkGold: "rgba(230,193,122,0.85)",
+    inkScript: "rgba(215,227,238,0.66)",
+    penShaft: "rgba(225,235,244,0.78)",
+    penGold: "rgba(230,193,122,0.88)",
+    inkwellFill: "rgba(119,147,171,0.20)",
+    inkwellLiquid: "rgba(230,193,122,0.45)",
     // Tipografi & kartu
     title: "#F5F0E9",
     ink: "#EDE7DC",
     muted: "#B6C6D6",
     accent: "#DFC082",
     hairline: "rgba(223,192,130,0.60)",
-    card: "rgba(16,31,49,0.82)",
+    card: "rgba(14,28,44,0.72)",
     cardBorder: "rgba(119,147,171,0.18)",
     chip: "rgba(17,34,54,0.86)",
     chipBorder: "rgba(119,147,171,0.22)",
@@ -209,780 +197,701 @@ const THEMES = {
 type Theme = typeof THEMES.light;
 
 const USE_NATIVE = Platform.OS !== "web";
+const DESIGN_W = 600;
+const DESIGN_H = 440;
 
-/**
- * Helper: membangun transformasi garis tinta yang tergambar dari kanan ke kiri
- * (arah menulis Arab/kitab) sepanjang `length` mulai waktu `t0` hingga `t1`
- * menggunakan murni `translateX` + `scaleX` (100% kompatibel native UI thread 60fps).
- */
-function buildRtlInkTransforms(
-  master: Animated.Value,
-  length: number,
-  t0: number,
-  t1: number,
-  fadeStart = 0.94
-) {
-  const half = length / 2;
-  const scaleX = master.interpolate({
+/* ──────────────────────────────────────────────────────────────────────────
+ * CalligraphicInkLine — Baris tulisan kaligrafi melengkung organik (mengikuti
+ * lengkung lembaran kitab) yang terungkap mulus dari kanan ke kiri tanpa
+ * distorsi/gepeng saat ujung pena melewatinya.
+ * ────────────────────────────────────────────────────────────────────────── */
+function CalligraphicInkLine({
+  master,
+  rightEdge,
+  top,
+  fullWidth,
+  height,
+  t0,
+  t1,
+  children,
+}: {
+  master: Animated.Value;
+  rightEdge: number;
+  top: number;
+  fullWidth: number;
+  height: number;
+  t0: number;
+  t1: number;
+  children: React.ReactNode;
+}) {
+  const revealW = master.interpolate({
     inputRange: [0, t0, t1, 1],
-    outputRange: [0.001, 0.001, 1, 1],
+    outputRange: [0, 0, fullWidth, fullWidth],
   });
-  const translateX = master.interpolate({
-    inputRange: [0, t0, t1, 1],
-    outputRange: [half, half, 0, 0],
-  });
-  const opacity = master.interpolate({
-    inputRange: [0, t0 - 0.005, t0 + 0.015, fadeStart, 0.99, 1],
+  const fade = master.interpolate({
+    inputRange: [0, t0 - 0.005, t0 + 0.015, 0.92, 0.985, 1],
     outputRange: [0, 0, 1, 1, 0, 0],
   });
-  return { scaleX, translateX, opacity };
+
+  return (
+    <Animated.View
+      style={{
+        position: "absolute",
+        right: DESIGN_W - rightEdge,
+        top,
+        width: revealW,
+        height,
+        opacity: fade,
+        overflow: "hidden",
+      }}
+    >
+      <View style={{ position: "absolute", right: 0, top: 0, width: fullWidth, height }}>
+        {children}
+      </View>
+    </Animated.View>
+  );
 }
 
 /* ──────────────────────────────────────────────────────────────────────────
- * BookAndInkMotionBackground — Motion graphic latar belakang estetik:
- *   1. Kitab membuka perlahan dari jilid tengah + selembar halaman membalik
- *   2. Pena kaligrafi (qalam) mencelup lembut ke botol tinta (mahbarah)
- *      dan menimbulkan riak tinta halus
- *   3. Pena bergerak ke halaman kitab lalu menulis baris demi baris dengan
- *      goresan tinta yang tergambar sinkron mengikuti ujung mata pena
- *   4. Atribut penuntut ilmu estetik (tumpukan kitab berpita & gulungan
- *      lembaran manuskrip) membingkai sudut atas secara lembut
+ * LargeOrganicBookBackground — Satu ilustrasi background besar kitab klasik
+ * yang melengkung alami (gull-wing pages, lembaran kertas bertumpuk lembut,
+ * pita pembatas melambai, botol tinta mahbarah bulat klasik, & pena kaligrafi
+ * qalam panjang yang luwes) — TANPA gambar kecil di pojok kanan/kiri atas.
  * ────────────────────────────────────────────────────────────────────────── */
-const BookAndInkMotionBackground = memo(function BookAndInkMotionBackground({
-  width,
+const LargeOrganicBookBackground = memo(function LargeOrganicBookBackground({
+  screenW,
+  screenH,
   theme,
-  topOffset,
-  bottomOffset,
-  sceneIndex,
 }: {
-  width: number;
+  screenW: number;
+  screenH: number;
   theme: Theme;
-  topOffset: number;
-  bottomOffset: number;
-  sceneIndex: number;
 }) {
-  // Timeline utama koreografi membuka buku -> mencelup tinta -> menulis (0..1)
+  // Siklus panjang 13.5 detik agar gerakan sangat tenang, mengalir, & tidak kaku
   const master = useRef(new Animated.Value(0)).current;
-  // Gerak napas sangat halus untuk atribut sudut
-  const drift = useRef(new Animated.Value(0)).current;
+  const breathe = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
-    const ambientLoop = Animated.loop(
-      Animated.sequence([
-        Animated.timing(drift, {
-          toValue: 1,
-          duration: 7500,
-          easing: Easing.inOut(Easing.sin),
-          useNativeDriver: USE_NATIVE,
-        }),
-        Animated.timing(drift, {
-          toValue: 0,
-          duration: 7500,
-          easing: Easing.inOut(Easing.sin),
-          useNativeDriver: USE_NATIVE,
-        }),
-      ])
-    );
-    ambientLoop.start();
-    return () => ambientLoop.stop();
-  }, []);
-
-  // Putar koreografi membuka buku -> mencelup tinta -> menulis, dan mulai segar tiap ganti adegan
-  useEffect(() => {
-    master.setValue(0);
-    const choreography = Animated.loop(
+    const masterLoop = Animated.loop(
       Animated.sequence([
         Animated.timing(master, {
           toValue: 1,
-          duration: 8600,
+          duration: 13500,
           easing: Easing.linear,
-          useNativeDriver: USE_NATIVE,
+          useNativeDriver: false,
         }),
         Animated.timing(master, {
           toValue: 0,
           duration: 0,
-          useNativeDriver: USE_NATIVE,
+          useNativeDriver: false,
         }),
       ])
     );
-    choreography.start();
-    return () => choreography.stop();
-  }, [sceneIndex]);
+    const breatheLoop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(breathe, {
+          toValue: 1,
+          duration: 5400,
+          easing: Easing.inOut(Easing.sin),
+          useNativeDriver: false,
+        }),
+        Animated.timing(breathe, {
+          toValue: 0,
+          duration: 5400,
+          easing: Easing.inOut(Easing.sin),
+          useNativeDriver: false,
+        }),
+      ])
+    );
+    masterLoop.start();
+    breatheLoop.start();
+    return () => {
+      masterLoop.stop();
+      breatheLoop.stop();
+    };
+  }, []);
 
-  const driftY = drift.interpolate({ inputRange: [0, 1], outputRange: [-5, 5] });
-  const driftYRev = drift.interpolate({ inputRange: [0, 1], outputRange: [5, -5] });
+  // Skala besar memenuhi latar belakang dengan proporsional di HP maupun Desktop
+  const targetW = Math.min(Math.max(screenW * 1.12, 430), 760);
+  const artScale = targetW / DESIGN_W;
 
-  // ── Koordinat Panggung Kitab & Tinta (320 x 146) ──
-  // Jilid tengah kitab berada di x = 136, lebar tiap halaman = 86 (kiri: 50..136, kanan: 136..222)
-  const PAGE_W = 86;
-  const HALF_PAGE = PAGE_W / 2;
+  // Napas alami kitab (mengambang lembut & tidak kaku)
+  const floatY = breathe.interpolate({ inputRange: [0, 1], outputRange: [5, -6] });
+  const gentleTilt = breathe.interpolate({ inputRange: [0, 1], outputRange: ["-1.2deg", "0.8deg"] });
 
-  // Fase 1 (0.00 -> 0.14): Kitab membuka dari tengah ke kiri & kanan, lalu menutup halus di akhir siklus (0.95 -> 1.00)
-  const bookOpenProgress = master.interpolate({
-    inputRange: [0, 0.02, 0.14, 0.94, 0.99, 1],
-    outputRange: [0.12, 0.12, 1, 1, 0.18, 0.12],
+  // 1. Mekar membukanya kitab di awal siklus (halus, organik, tidak gepeng kaku)
+  const bookOpenScaleX = master.interpolate({
+    inputRange: [0, 0.05, 0.14, 0.93, 0.99, 1],
+    outputRange: [0.82, 0.93, 1, 1, 0.86, 0.82],
   });
-  const bookFade = master.interpolate({
-    inputRange: [0, 0.04, 0.12, 0.94, 0.995, 1],
-    outputRange: [0.35, 0.65, 1, 1, 0.35, 0.35],
+  const bookOpenScaleY = master.interpolate({
+    inputRange: [0, 0.12, 0.94, 1],
+    outputRange: [0.95, 1, 1, 0.95],
   });
-  const bookLiftY = master.interpolate({
-    inputRange: [0, 0.14, 0.94, 1],
-    outputRange: [6, 0, 0, 6],
-  });
-
-  // Halaman kiri: tepi kanan terkunci di x = 136 (spine)
-  const leftPageTranslateX = master.interpolate({
-    inputRange: [0, 0.02, 0.14, 0.94, 0.99, 1],
-    outputRange: [HALF_PAGE * 0.88, HALF_PAGE * 0.88, 0, 0, HALF_PAGE * 0.82, HALF_PAGE * 0.88],
-  });
-  // Halaman kanan: tepi kiri terkunci di x = 136 (spine)
-  const rightPageTranslateX = master.interpolate({
-    inputRange: [0, 0.02, 0.14, 0.94, 0.99, 1],
-    outputRange: [-HALF_PAGE * 0.88, -HALF_PAGE * 0.88, 0, 0, -HALF_PAGE * 0.82, -HALF_PAGE * 0.88],
-  });
-
-  // Lembar halaman yang membalik (page turn) dari kiri ke kanan (0.09 -> 0.23)
-  // Paruh 1 (0.09..0.16): lembar di sisi kiri melipat menuju jilid tengah
-  const flipLeftScale = master.interpolate({
-    inputRange: [0, 0.09, 0.16, 1],
-    outputRange: [1, 1, 0.02, 0.02],
-  });
-  const flipLeftTx = master.interpolate({
-    inputRange: [0, 0.09, 0.16, 1],
-    outputRange: [0, 0, HALF_PAGE * 0.98, HALF_PAGE * 0.98],
-  });
-  const flipLeftOpacity = master.interpolate({
-    inputRange: [0, 0.085, 0.095, 0.158, 0.162, 1],
-    outputRange: [0, 0, 0.95, 0.95, 0, 0],
-  });
-
-  // Paruh 2 (0.16..0.23): lembar terbuka rebah ke sisi kanan
-  const flipRightScale = master.interpolate({
-    inputRange: [0, 0.16, 0.23, 1],
-    outputRange: [0.02, 0.02, 1, 1],
-  });
-  const flipRightTx = master.interpolate({
-    inputRange: [0, 0.16, 0.23, 1],
-    outputRange: [-HALF_PAGE * 0.98, -HALF_PAGE * 0.98, 0, 0],
-  });
-  const flipRightOpacity = master.interpolate({
-    inputRange: [0, 0.158, 0.162, 0.215, 0.24, 1],
-    outputRange: [0, 0, 0.95, 0.85, 0, 0],
+  const bookCycleOpacity = master.interpolate({
+    inputRange: [0, 0.06, 0.14, 0.92, 0.985, 1],
+    outputRange: [
+      theme.bgArtOpacity * 0.55,
+      theme.bgArtOpacity * 0.85,
+      theme.bgArtOpacity,
+      theme.bgArtOpacity,
+      theme.bgArtOpacity * 0.55,
+      theme.bgArtOpacity * 0.55,
+    ],
   });
 
-  // Fase 2 (0.20 -> 0.28): Riak tinta di mulut botol mahbarah (x = 266, y = 79) saat pena mencelup
+  // 2. Selembar halaman melengkung (gull-wing Bezier) yang membalik anggun melewati jilid (x = 280)
+  // Paruh kiri melipat menuju jilid (0.04..0.11)
+  const leafLeftW = master.interpolate({
+    inputRange: [0, 0.04, 0.075, 0.11, 1],
+    outputRange: [212, 212, 130, 4, 4],
+  });
+  const leafLeftOp = master.interpolate({
+    inputRange: [0, 0.03, 0.045, 0.105, 0.115, 1],
+    outputRange: [0, 0, 0.85, 0.75, 0, 0],
+  });
+  // Paruh kanan membuka rebah di halaman kanan (0.11..0.19)
+  const leafRightW = master.interpolate({
+    inputRange: [0, 0.11, 0.15, 0.19, 1],
+    outputRange: [4, 4, 138, 212, 212],
+  });
+  const leafRightOp = master.interpolate({
+    inputRange: [0, 0.108, 0.116, 0.17, 0.205, 1],
+    outputRange: [0, 0, 0.85, 0.7, 0, 0],
+  });
+
+  // 3. Riak tinta elips halus di mulut botol tinta mahbarah (546, 260) saat pena mencelup (0.20..0.28)
   const rippleScale = master.interpolate({
-    inputRange: [0, 0.22, 0.31, 1],
-    outputRange: [0.3, 0.35, 1.9, 1.9],
+    inputRange: [0, 0.205, 0.29, 1],
+    outputRange: [0.35, 0.4, 1.85, 1.85],
   });
-  const rippleOpacity = master.interpolate({
-    inputRange: [0, 0.215, 0.235, 0.31, 1],
-    outputRange: [0, 0, 0.85, 0, 0],
+  const rippleOp = master.interpolate({
+    inputRange: [0, 0.2, 0.22, 0.29, 1],
+    outputRange: [0, 0, 0.9, 0, 0],
   });
 
-  // Fase 3 (0.31 -> 0.88): 5 Baris Tinta Tergambar Mengikuti Ujung Pena (Kanan -> Kiri)
-  // Halaman Kanan (x: 150..206)
-  const line1 = buildRtlInkTransforms(master, 56, 0.32, 0.42); // y = 63
-  const line2 = buildRtlInkTransforms(master, 56, 0.44, 0.54); // y = 75
-  const line3 = buildRtlInkTransforms(master, 42, 0.56, 0.64); // y = 87 (x: 164..206)
-  // Halaman Kiri (x: 66..122)
-  const line4 = buildRtlInkTransforms(master, 56, 0.68, 0.78); // y = 63
-  const line5 = buildRtlInkTransforms(master, 44, 0.80, 0.88); // y = 75 (x: 78..122)
-
-  // Lintasan Ujung Mata Pena (Qalam):
-  // SVG pena berukuran 62x62 dengan ujung mata pena tepat di (6, 56).
-  // Jadi translate(nibX - 6, nibY - 56) menempatkan ujung pena persis di titik (nibX, nibY).
-  const OX = 6;
-  const OY = 56;
-  const penTimes = [
-    0.0,   // Siap di atas botol tinta
-    0.18,  // Menunggu buku selesai terbuka
-    0.23,  // Mencelup ke mulut botol tinta (266, 79)
-    0.27,  // Mengangkat pena dari botol tinta
-    0.32,  // Tiba di awal Baris 1 halaman kanan (206, 63)
-    0.37,  // Tengah Baris 1
-    0.42,  // Akhir Baris 1 (150, 63)
-    0.44,  // Pindah ke awal Baris 2 (206, 75)
-    0.49,  // Tengah Baris 2
-    0.54,  // Akhir Baris 2 (150, 75)
-    0.56,  // Pindah ke awal Baris 3 (206, 87)
-    0.60,  // Tengah Baris 3
-    0.64,  // Akhir Baris 3 (164, 87)
-    0.68,  // Melintas ke awal Baris 4 halaman kiri (122, 63)
-    0.73,  // Tengah Baris 4
-    0.78,  // Akhir Baris 4 (66, 63)
-    0.80,  // Pindah ke awal Baris 5 (122, 75)
-    0.84,  // Tengah Baris 5
-    0.88,  // Akhir Baris 5 (78, 75)
-    0.94,  // Kembali tenang ke atas botol tinta
+  // 4. Lintasan melengkung alami ujung mata pena kaligrafi (Qalam)
+  // SVG Qalam berukuran 148x148 dengan ujung mata pena tepat di (14, 134).
+  const NX = 14;
+  const NY = 134;
+  const tPen = [
+    0.0,   // Melayang tenang di dekat botol tinta
+    0.16,  // Menunggu lembaran kitab selesai terbuka
+    0.21,  // Mencelup lembut ke mulut botol tinta (546, 262)
+    0.25,  // Mengangkat pena dalam busur melengkung
+    0.30,  // Mendarat di awal Baris 1 halaman kanan (448, 160)
+    0.35,  // Puncak lengkung Baris 1 (387, 150)
+    0.40,  // Akhir Baris 1 (326, 162)
+    0.43,  // Mengayun lembut ke awal Baris 2 (462, 198)
+    0.485, // Puncak lengkung Baris 2 (385, 186)
+    0.54,  // Akhir Baris 2 (308, 202)
+    0.57,  // Mengayun ke awal Baris 3 (462, 236)
+    0.62,  // Puncak lengkung Baris 3 (398, 225)
+    0.67,  // Akhir Baris 3 (334, 238)
+    0.71,  // Melayang menyeberangi jilid ke awal Baris 4 halaman kiri (252, 162)
+    0.76,  // Puncak lengkung Baris 4 (176, 149)
+    0.81,  // Akhir Baris 4 (100, 160)
+    0.835, // Mengayun ke awal Baris 5 halaman kiri (252, 200)
+    0.875, // Puncak lengkung Baris 5 (188, 188)
+    0.91,  // Akhir Baris 5 (124, 198)
+    0.97,  // Mengangkat pena kembali tenang ke atas botol tinta
     1.0,
   ];
 
-  const penTranslateX = master.interpolate({
-    inputRange: penTimes,
+  const penX = master.interpolate({
+    inputRange: tPen,
     outputRange: [
-      272 - OX,
-      270 - OX,
-      266 - OX,
-      264 - OX,
-      206 - OX,
-      178 - OX,
-      150 - OX,
-      206 - OX,
-      178 - OX,
-      150 - OX,
-      206 - OX,
-      185 - OX,
-      164 - OX,
-      122 - OX,
-      94 - OX,
-      66 - OX,
-      122 - OX,
-      100 - OX,
-      78 - OX,
-      272 - OX,
-      272 - OX,
+      554 - NX,
+      550 - NX,
+      546 - NX,
+      504 - NX,
+      448 - NX,
+      387 - NX,
+      326 - NX,
+      462 - NX,
+      385 - NX,
+      308 - NX,
+      462 - NX,
+      398 - NX,
+      334 - NX,
+      252 - NX,
+      176 - NX,
+      100 - NX,
+      252 - NX,
+      188 - NX,
+      124 - NX,
+      554 - NX,
+      554 - NX,
     ],
   });
 
-  const penTranslateY = master.interpolate({
-    inputRange: penTimes,
+  const penY = master.interpolate({
+    inputRange: tPen,
     outputRange: [
-      56 - OY,
-      58 - OY,
-      79 - OY,  // masuk ke mulut botol tinta
-      54 - OY,  // angkat dari botol
-      63 - OY,
-      61.5 - OY, // ayunan halus tangan menulis
-      63 - OY,
-      75 - OY,
-      73.5 - OY,
-      75 - OY,
-      87 - OY,
-      85.5 - OY,
-      87 - OY,
-      63 - OY,
-      61.5 - OY,
-      63 - OY,
-      75 - OY,
-      73.5 - OY,
-      75 - OY,
-      56 - OY,
-      56 - OY,
+      222 - NY,
+      226 - NY,
+      262 - NY, // mencelup ke mahbarah
+      186 - NY, // busur melayang ke halaman kitab
+      160 - NY,
+      149 - NY, // mengikuti lengkung atas halaman kitab
+      162 - NY,
+      198 - NY,
+      185 - NY,
+      202 - NY,
+      236 - NY,
+      224 - NY,
+      238 - NY,
+      162 - NY,
+      148 - NY,
+      160 - NY,
+      200 - NY,
+      187 - NY,
+      198 - NY,
+      222 - NY,
+      222 - NY,
     ],
   });
 
-  const penRotate = master.interpolate({
-    inputRange: penTimes,
+  const penRot = master.interpolate({
+    inputRange: tPen,
     outputRange: [
-      "4deg",
-      "2deg",
-      "-8deg",  // menukik lembut saat mencelup tinta
       "6deg",
-      "0deg",
-      "-3deg",
+      "3deg",
+      "-9deg",
+      "8deg",
       "1deg",
-      "0deg",
-      "-3deg",
+      "-3.5deg",
+      "2deg",
       "1deg",
-      "0deg",
-      "-3deg",
+      "-3.5deg",
+      "2deg",
       "1deg",
-      "0deg",
       "-3deg",
+      "2deg",
       "1deg",
-      "0deg",
+      "-3.5deg",
+      "2deg",
+      "1deg",
       "-3deg",
-      "1deg",
-      "4deg",
-      "4deg",
+      "2deg",
+      "6deg",
+      "6deg",
     ],
   });
-
-  const penOpacity = master.interpolate({
-    inputRange: [0, 0.12, 0.19, 0.93, 0.98, 1],
-    outputRange: [0.35, 0.55, 1, 1, 0.35, 0.35],
-  });
-
-  const isWide = width >= 640;
-  const stageScale = isWide ? 1.16 : width < 360 ? 0.9 : 1;
-
-  const cp = theme.cornerPrimary;
-  const cs = theme.cornerSecondary;
-  const cg = theme.cornerGold;
-  const cfg = theme.cornerFillGold;
-  const cfb = theme.cornerFillBlue;
 
   return (
     <View pointerEvents="none" style={StyleSheet.absoluteFill}>
-      {/* Sapuan cat air (watercolor wash) lembut */}
+      {/* Sapuan cahaya lembut (tanpa bingkai kotak & tanpa gambar di pojok atas) */}
       <Animated.View
         style={{
           position: "absolute",
-          width: width * 0.85,
-          height: width * 0.85,
-          borderRadius: width * 0.43,
-          top: -width * 0.32,
-          right: -width * 0.24,
+          width: screenW * 0.9,
+          height: screenW * 0.9,
+          borderRadius: screenW * 0.45,
+          top: -screenW * 0.35,
+          right: -screenW * 0.25,
           backgroundColor: theme.washB,
-          transform: [{ translateY: driftY }],
+          transform: [{ translateY: floatY }],
         }}
       />
       <Animated.View
         style={{
           position: "absolute",
-          width: width * 0.8,
-          height: width * 0.8,
-          borderRadius: width * 0.4,
-          bottom: -width * 0.28,
-          left: -width * 0.25,
+          width: screenW * 0.85,
+          height: screenW * 0.85,
+          borderRadius: screenW * 0.43,
+          bottom: -screenW * 0.3,
+          left: -screenW * 0.25,
           backgroundColor: theme.washA,
-          transform: [{ translateY: driftYRev }],
         }}
       />
-
-      {/* Bingkai garis tipis halaman kitab klasik */}
-      <View
-        style={[
-          styles.manuscriptFrame,
-          {
-            top: 12,
-            bottom: 12,
-            left: 12,
-            right: 12,
-            borderColor: theme.frameBorder,
-          },
-        ]}
-      />
-
-      {/* ── Atribut Sudut Kiri Atas: Tumpukan Kitab Estetik & Pita ────── */}
-      <Animated.View
-        style={{
-          position: "absolute",
-          top: topOffset + 32,
-          left: isWide ? 28 : -12,
-          transform: [{ translateY: driftY }],
-        }}
-      >
-        <Svg width={136} height={92} viewBox="0 0 136 92">
-          <Rect x="14" y="56" width="98" height="16" rx="3.5" fill={cfb} stroke={cp} strokeWidth="1.4" />
-          <Line x1="23" y1="56" x2="23" y2="72" stroke={cg} strokeWidth="1.4" />
-          <Line x1="30" y1="64" x2="104" y2="64" stroke={cs} strokeWidth="1" />
-
-          <Rect x="22" y="39" width="84" height="15" rx="3.5" fill={cfg} stroke={cp} strokeWidth="1.4" />
-          <Line x1="97" y1="39" x2="97" y2="54" stroke={cg} strokeWidth="1.4" />
-          <Line x1="29" y1="46.5" x2="90" y2="46.5" stroke={cs} strokeWidth="1" />
-
-          <Rect x="28" y="23" width="72" height="14" rx="3.5" fill={cfb} stroke={cp} strokeWidth="1.4" />
-          <Path d="M 82 37 L 82 47 L 85.5 44.5 L 89 47 L 89 37" fill={cfg} stroke={cg} strokeWidth="1.2" />
-        </Svg>
-      </Animated.View>
-
-      {/* ── Atribut Sudut Kanan Atas: Lembaran Catatan & Gulungan Ilmu ── */}
-      <Animated.View
-        style={{
-          position: "absolute",
-          top: topOffset + 34,
-          right: isWide ? 28 : -12,
-          transform: [{ translateY: driftYRev }],
-        }}
-      >
-        <Svg width={132} height={96} viewBox="0 0 132 96">
-          {/* Lembaran buku catatan */}
-          <Rect x="34" y="18" width="62" height="66" rx="5" fill={cfb} stroke={cp} strokeWidth="1.4" />
-          <Line x1="45" y1="18" x2="45" y2="84" stroke={cg} strokeWidth="1.1" />
-          <Line x1="52" y1="31" x2="86" y2="31" stroke={cg} strokeWidth="1.2" strokeLinecap="round" />
-          <Line x1="52" y1="41" x2="86" y2="41" stroke={cs} strokeWidth="1.1" strokeLinecap="round" />
-          <Line x1="52" y1="51" x2="82" y2="51" stroke={cs} strokeWidth="1.1" strokeLinecap="round" />
-          <Line x1="52" y1="61" x2="74" y2="61" stroke={cs} strokeWidth="1.1" strokeLinecap="round" />
-          {/* Gulungan makhthuthah kecil di sampingnya */}
-          <Rect x="16" y="42" width="12" height="40" rx="6" fill={cfg} stroke={cp} strokeWidth="1.3" />
-          <Line x1="16" y1="60" x2="28" y2="60" stroke={cg} strokeWidth="1.3" />
-        </Svg>
-      </Animated.View>
 
       {/* ══════════════════════════════════════════════════════════════════
-          PANGGUNG UTAMA MOTION GRAPHIC LATAR:
-          MEMBUKA KITAB, MEMBALIK HALAMAN, MENCELUP TINTA, & MENULIS
+          BACKGROUND BESAR KITAB ORGANIK, BOTOL TINTA, & PENA MENULIS
           ══════════════════════════════════════════════════════════════════ */}
       <View
         style={{
           position: "absolute",
-          bottom: bottomOffset,
-          left: 0,
-          right: 0,
-          alignItems: "center",
-          justifyContent: "center",
+          left: (screenW - DESIGN_W) / 2,
+          top: (screenH - DESIGN_H) / 2 + 24,
+          width: DESIGN_W,
+          height: DESIGN_H,
+          transform: [{ scale: artScale }],
         }}
       >
-        <View
+        <Animated.View
           style={{
-            width: 320,
-            height: 146,
-            transform: [{ scale: stageScale }],
+            width: DESIGN_W,
+            height: DESIGN_H,
+            opacity: bookCycleOpacity,
+            transform: [{ translateY: floatY }, { rotate: gentleTilt }],
           }}
         >
-          {/* 1. Garis Meja Belajar, Penyangga Rihal Halus, & Botol Tinta (Mahbarah) */}
-          <Svg width={320} height={146} viewBox="0 0 320 146" style={StyleSheet.absoluteFill}>
-            {/* Garis meja belajar estetik */}
-            <Line x1="18" y1="124" x2="302" y2="124" stroke={theme.deskLine} strokeWidth="1.3" strokeLinecap="round" />
-
-            {/* Kaki silang rihal kayu tipis di bawah kitab */}
-            <Path
-              d="M 96 124 L 166 108 M 176 124 L 106 108"
-              stroke={theme.pageBorder}
-              strokeWidth="1.4"
-              strokeLinecap="round"
-            />
-
-            {/* Botol Tinta Klasik (Mahbarah) di sisi kanan kitab (mulut botol di x=266, y=79) */}
-            <G>
-              {/* Leher & bibir botol tinta */}
-              <Rect
-                x="257"
-                y="75"
-                width="18"
-                height="5.5"
-                rx="2"
-                fill={theme.cornerFillGold}
-                stroke={theme.penAccent}
-                strokeWidth="1.4"
-              />
-              {/* Badan botol tinta kaca bersegi */}
+          {/* Bagian Kitab yang Mekar Alami */}
+          <Animated.View
+            style={{
+              width: DESIGN_W,
+              height: DESIGN_H,
+              transform: [{ scaleX: bookOpenScaleX }, { scaleY: bookOpenScaleY }],
+            }}
+          >
+            <Svg width={DESIGN_W} height={DESIGN_H} viewBox="0 0 600 440">
+              {/* 1. Sampul Kulit Klasik Melengkung (Gull-Wing Arched Cover) */}
               <Path
-                d="M 259 80.5 L 273 80.5 L 276 88 L 283 100 C 285 105, 283 117, 277 120 L 255 120 C 249 117, 247 105, 249 100 L 256 88 Z"
-                fill={theme.inkwellGlass}
-                stroke={theme.pageBorder}
+                d="M 280 138 C 218 106, 124 104, 48 134 C 42 204, 40 272, 46 342 C 124 314, 218 318, 280 352 C 342 318, 436 314, 514 342 C 520 272, 518 204, 512 134 C 436 104, 342 106, 280 138 Z"
+                fill={theme.coverFill}
+                stroke={theme.coverStroke}
+                strokeWidth="1.6"
+                strokeLinejoin="round"
+              />
+
+              {/* 2. Lapisan Lembaran Kertas Bertumpuk Alami (Fanned Sheets Kiri & Kanan) */}
+              <Path
+                d="M 280 134 C 220 100, 130 98, 56 126 C 51 194, 50 262, 55 331 C 130 304, 220 308, 280 342 C 340 308, 430 304, 505 331 C 510 262, 509 194, 504 126 C 430 98, 340 100, 280 134 Z"
+                fill={theme.pageFanFill}
+                stroke={theme.pageStroke}
+                strokeWidth="1.2"
+              />
+              <Path
+                d="M 61 323 C 134 296, 222 300, 280 334 C 338 300, 426 296, 499 323"
+                fill="none"
+                stroke={theme.pageStroke}
+                strokeWidth="1.1"
+              />
+
+              {/* 3. Halaman Utama Terbuka Melengkung Luwes (Bukan Kotak Kaku) */}
+              {/* Halaman Kiri */}
+              <Path
+                d="M 280 128 C 224 92, 136 90, 66 118 C 61 184, 60 248, 65 314 C 136 288, 224 292, 280 326 Z"
+                fill={theme.pageFill}
+                stroke={theme.pageStroke}
                 strokeWidth="1.5"
                 strokeLinejoin="round"
               />
-              {/* Isi cairan tinta di dalam botol */}
+              {/* Halaman Kanan */}
               <Path
-                d="M 251 103 Q 266 100, 281 103 L 278 117 L 254 117 Z"
+                d="M 280 128 C 336 92, 424 90, 494 118 C 499 184, 500 248, 495 314 C 424 288, 336 292, 280 326 Z"
+                fill={theme.pageFill}
+                stroke={theme.pageStroke}
+                strokeWidth="1.5"
+                strokeLinejoin="round"
+              />
+
+              {/* Bayangan lembut cekungan tengah jilid kitab */}
+              <Path
+                d="M 280 128 C 272 122, 266 118, 262 116 L 262 316 C 268 319, 274 322, 280 326 C 286 322, 292 319, 298 316 L 298 116 C 294 118, 288 122, 280 128 Z"
+                fill={theme.spineShadow}
+              />
+              <Path
+                d="M 280 128 L 280 328"
+                stroke={theme.coverStroke}
+                strokeWidth="1.5"
+                strokeLinecap="round"
+              />
+
+              {/* Bingkai Hias Margin Dalam Halaman Kitab (Melengkung Mengikuti Kertas) */}
+              <Path
+                d="M 262 136 C 214 108, 142 106, 84 128 C 80 184, 80 238, 84 294 C 142 272, 214 276, 262 304 Z"
+                fill="none"
+                stroke={theme.pageMargin}
+                strokeWidth="1"
+              />
+              <Path
+                d="M 298 136 C 346 108, 418 106, 476 128 C 480 184, 480 238, 476 294 C 418 272, 346 276, 298 304 Z"
+                fill="none"
+                stroke={theme.pageMargin}
+                strokeWidth="1"
+              />
+
+              {/* Pita Sutra Pembatas Kitab Melengkung S-Curve Alami */}
+              <Path
+                d="M 280 326 C 278 352, 262 372, 266 402 L 276 393 L 285 405 C 283 375, 284 352, 280 326 Z"
+                fill={theme.pageMargin}
+                stroke={theme.inkGold}
+                strokeWidth="1.3"
+                strokeLinejoin="round"
+              />
+            </Svg>
+
+            {/* 4. Animasi Lembar Halaman Melengkung yang Membalik Halus */}
+            {/* Paruh kiri lembar membalik menuju tengah */}
+            <Animated.View
+              style={{
+                position: "absolute",
+                right: DESIGN_W - 280,
+                top: 86,
+                width: leafLeftW,
+                height: 246,
+                opacity: leafLeftOp,
+                overflow: "hidden",
+              }}
+            >
+              <Svg width={216} height={246} viewBox="64 86 216 246" style={{ position: "absolute", right: 0 }}>
+                <Path
+                  d="M 280 128 C 228 88, 142 88, 72 116 C 68 182, 68 246, 72 310 C 142 284, 228 288, 280 326 Z"
+                  fill={theme.pageFanFill}
+                  stroke={theme.inkGold}
+                  strokeWidth="1.3"
+                />
+              </Svg>
+            </Animated.View>
+
+            {/* Paruh kanan lembar rebah membuka */}
+            <Animated.View
+              style={{
+                position: "absolute",
+                left: 280,
+                top: 86,
+                width: leafRightW,
+                height: 246,
+                opacity: leafRightOp,
+                overflow: "hidden",
+              }}
+            >
+              <Svg width={216} height={246} viewBox="280 86 216 246">
+                <Path
+                  d="M 280 128 C 332 88, 418 88, 488 116 C 492 182, 492 246, 488 310 C 418 284, 332 288, 280 326 Z"
+                  fill={theme.pageFanFill}
+                  stroke={theme.inkGold}
+                  strokeWidth="1.3"
+                />
+              </Svg>
+            </Animated.View>
+
+            {/* 5. Goresan Tinta Kaligrafi Melengkung (Bukan Garis Lurus Kaku) */}
+            {/* Baris 1 — Judul Bab Tinta Emas di Halaman Kanan (x: 326..448, y: 138..172) */}
+            <CalligraphicInkLine
+              master={master}
+              rightEdge={448}
+              top={138}
+              fullWidth={122}
+              height={34}
+              t0={0.30}
+              t1={0.40}
+            >
+              <Svg width={122} height={34} viewBox="326 138 122 34">
+                <Path
+                  d="M 446 160 C 430 153, 416 155, 404 151 C 392 147, 380 152, 366 151 C 352 150, 338 156, 328 162"
+                  fill="none"
+                  stroke={theme.inkGold}
+                  strokeWidth="2.4"
+                  strokeLinecap="round"
+                />
+                <Circle cx="418" cy="146" r="1.4" fill={theme.inkGold} />
+                <Circle cx="374" cy="144" r="1.3" fill={theme.inkGold} />
+                <Circle cx="348" cy="160" r="1.3" fill={theme.inkGold} />
+              </Svg>
+            </CalligraphicInkLine>
+
+            {/* Baris 2 — Matan Kaligrafi Halaman Kanan (x: 308..462, y: 174..212) */}
+            <CalligraphicInkLine
+              master={master}
+              rightEdge={462}
+              top={174}
+              fullWidth={154}
+              height={38}
+              t0={0.43}
+              t1={0.54}
+            >
+              <Svg width={154} height={38} viewBox="308 174 154 38">
+                <Path
+                  d="M 460 198 C 442 190, 428 192, 414 187 M 404 186 C 388 183, 374 188, 358 187 M 348 189 C 334 191, 320 196, 310 202"
+                  fill="none"
+                  stroke={theme.inkScript}
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                />
+                <Circle cx="434" cy="184" r="1.2" fill={theme.inkScript} />
+                <Circle cx="386" cy="179" r="1.2" fill={theme.inkScript} />
+                <Circle cx="368" cy="193" r="1.2" fill={theme.inkScript} />
+                <Circle cx="328" cy="188" r="1.2" fill={theme.inkScript} />
+              </Svg>
+            </CalligraphicInkLine>
+
+            {/* Baris 3 — Matan Kaligrafi Halaman Kanan (x: 334..462, y: 212..248) */}
+            <CalligraphicInkLine
+              master={master}
+              rightEdge={462}
+              top={212}
+              fullWidth={128}
+              height={36}
+              t0={0.57}
+              t1={0.67}
+            >
+              <Svg width={128} height={36} viewBox="334 212 128 36">
+                <Path
+                  d="M 460 236 C 440 228, 424 230, 408 225 M 398 224 C 380 223, 356 229, 336 238"
+                  fill="none"
+                  stroke={theme.inkScript}
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                />
+                <Circle cx="428" cy="221" r="1.2" fill={theme.inkScript} />
+                <Circle cx="376" cy="219" r="1.2" fill={theme.inkGold} />
+              </Svg>
+            </CalligraphicInkLine>
+
+            {/* Baris 4 — Syarah Kaligrafi Halaman Kiri (x: 100..252, y: 138..174) */}
+            <CalligraphicInkLine
+              master={master}
+              rightEdge={252}
+              top={138}
+              fullWidth={152}
+              height={36}
+              t0={0.71}
+              t1={0.81}
+            >
+              <Svg width={152} height={36} viewBox="100 138 152 36">
+                <Path
+                  d="M 250 162 C 232 153, 216 154, 200 149 M 190 148 C 172 146, 156 151, 140 150 M 130 152 C 118 154, 108 157, 102 160"
+                  fill="none"
+                  stroke={theme.inkScript}
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                />
+                <Circle cx="222" cy="146" r="1.2" fill={theme.inkScript} />
+                <Circle cx="170" cy="142" r="1.2" fill={theme.inkScript} />
+                <Circle cx="148" cy="156" r="1.2" fill={theme.inkScript} />
+              </Svg>
+            </CalligraphicInkLine>
+
+            {/* Baris 5 — Catatan Emas Penutup Halaman Kiri (x: 124..252, y: 176..212) */}
+            <CalligraphicInkLine
+              master={master}
+              rightEdge={252}
+              top={176}
+              fullWidth={128}
+              height={36}
+              t0={0.835}
+              t1={0.91}
+            >
+              <Svg width={128} height={36} viewBox="124 176 128 36">
+                <Path
+                  d="M 250 200 C 230 191, 212 192, 194 187 M 184 187 C 164 186, 144 191, 126 198"
+                  fill="none"
+                  stroke={theme.inkGold}
+                  strokeWidth="2.2"
+                  strokeLinecap="round"
+                />
+                <Circle cx="216" cy="184" r="1.3" fill={theme.inkGold} />
+                <Circle cx="160" cy="182" r="1.3" fill={theme.inkGold} />
+              </Svg>
+            </CalligraphicInkLine>
+          </Animated.View>
+
+          {/* 6. Botol Tinta Bulat Klasik (Mahbarah) di Samping Kanan Kitab (Mulut di 546, 260) */}
+          <Svg width={DESIGN_W} height={DESIGN_H} viewBox="0 0 600 440" style={StyleSheet.absoluteFill}>
+            <G>
+              {/* Bayangan alas botol tinta */}
+              <Ellipse cx="546" cy="340" rx="28" ry="6" fill={theme.spineShadow} />
+              {/* Badan botol tinta kaca lengkung (amphora mahbarah, bukan kotak) */}
+              <Path
+                d="M 535 262 C 534 275, 516 286, 516 310 C 516 329, 528 339, 546 339 C 564 339, 576 329, 576 310 C 576 286, 558 275, 557 262 Z"
+                fill={theme.inkwellFill}
+                stroke={theme.pageStroke}
+                strokeWidth="1.5"
+                strokeLinejoin="round"
+              />
+              {/* Gelombang cairan tinta di dalam botol */}
+              <Path
+                d="M 519 309 C 530 304, 542 312, 554 308 C 562 305, 569 307, 573 309 C 573 326, 562 335, 546 335 C 530 335, 519 326, 519 309 Z"
                 fill={theme.inkwellLiquid}
               />
-              {/* Kilau kaca halus */}
+              {/* Bibir lengkung leher botol tinta */}
+              <Ellipse
+                cx="546"
+                cy="260"
+                rx="14"
+                ry="4.5"
+                fill={theme.pageFill}
+                stroke={theme.penGold}
+                strokeWidth="1.4"
+              />
+              {/* Kilau kaca melengkung */}
               <Path
-                d="M 255 91 L 252 101"
-                stroke={theme.penAccent}
-                strokeOpacity="0.55"
-                strokeWidth="1.1"
+                d="M 526 294 C 523 304, 523 316, 527 324"
+                fill="none"
+                stroke={theme.penGold}
+                strokeOpacity="0.5"
+                strokeWidth="1.2"
                 strokeLinecap="round"
               />
             </G>
           </Svg>
 
-          {/* Riak lingkaran tinta emas saat ujung pena mencelup mulut botol (266, 78) */}
+          {/* Riak Tinta Elips saat Ujung Qalam Mencelup ke Mulut Botol (546, 260) */}
           <Animated.View
             style={{
               position: "absolute",
-              left: 266 - 9,
-              top: 78 - 4,
-              width: 18,
-              height: 8,
-              borderRadius: 9,
+              left: 546 - 13,
+              top: 260 - 5,
+              width: 26,
+              height: 10,
+              borderRadius: 13,
               borderWidth: 1.3,
-              borderColor: theme.inkGold,
-              opacity: rippleOpacity,
+              borderColor: theme.penGold,
+              opacity: rippleOp,
               transform: [{ scale: rippleScale }],
             }}
           />
 
-          {/* 2. Kitab yang Membuka dari Jilid Tengah (x = 136, y = 44..112) */}
-          <Animated.View
-            style={{
-              ...StyleSheet.absoluteFillObject,
-              opacity: bookFade,
-              transform: [{ translateY: bookLiftY }],
-            }}
-          >
-            {/* Halaman Kiri Kitab (x: 50..136, tepi kanan terkunci di jilid x=136) */}
-            <Animated.View
-              style={{
-                position: "absolute",
-                left: 50,
-                top: 44,
-                width: PAGE_W,
-                height: 68,
-                transform: [{ translateX: leftPageTranslateX }, { scaleX: bookOpenProgress }],
-              }}
-            >
-              {/* Sampul belakang kiri */}
-              <View
-                style={{
-                  position: "absolute",
-                  left: -4,
-                  top: 3,
-                  right: 0,
-                  bottom: -4,
-                  backgroundColor: theme.bookCover,
-                  borderTopLeftRadius: 6,
-                  borderBottomLeftRadius: 6,
-                  borderWidth: 1,
-                  borderColor: theme.bookCoverStroke,
-                }}
-              />
-              {/* Tumpukan ketebalan kertas kiri */}
-              <View
-                style={{
-                  position: "absolute",
-                  left: -2,
-                  top: 1.5,
-                  right: 0,
-                  bottom: -2,
-                  backgroundColor: theme.pageBgFlip,
-                  borderTopLeftRadius: 5,
-                  borderBottomLeftRadius: 5,
-                  borderWidth: 1,
-                  borderColor: theme.pageBorder,
-                }}
-              />
-              {/* Lembar halaman kiri utama */}
-              <View
-                style={{
-                  flex: 1,
-                  backgroundColor: theme.pageBg,
-                  borderTopLeftRadius: 5,
-                  borderBottomLeftRadius: 5,
-                  borderWidth: 1,
-                  borderColor: theme.pageBorder,
-                }}
-              />
-            </Animated.View>
-
-            {/* Halaman Kanan Kitab (x: 136..222, tepi kiri terkunci di jilid x=136) */}
-            <Animated.View
-              style={{
-                position: "absolute",
-                left: 136,
-                top: 44,
-                width: PAGE_W,
-                height: 68,
-                transform: [{ translateX: rightPageTranslateX }, { scaleX: bookOpenProgress }],
-              }}
-            >
-              {/* Sampul belakang kanan */}
-              <View
-                style={{
-                  position: "absolute",
-                  left: 0,
-                  top: 3,
-                  right: -4,
-                  bottom: -4,
-                  backgroundColor: theme.bookCover,
-                  borderTopRightRadius: 6,
-                  borderBottomRightRadius: 6,
-                  borderWidth: 1,
-                  borderColor: theme.bookCoverStroke,
-                }}
-              />
-              {/* Tumpukan ketebalan kertas kanan */}
-              <View
-                style={{
-                  position: "absolute",
-                  left: 0,
-                  top: 1.5,
-                  right: -2,
-                  bottom: -2,
-                  backgroundColor: theme.pageBgFlip,
-                  borderTopRightRadius: 5,
-                  borderBottomRightRadius: 5,
-                  borderWidth: 1,
-                  borderColor: theme.pageBorder,
-                }}
-              />
-              {/* Lembar halaman kanan utama */}
-              <View
-                style={{
-                  flex: 1,
-                  backgroundColor: theme.pageBg,
-                  borderTopRightRadius: 5,
-                  borderBottomRightRadius: 5,
-                  borderWidth: 1,
-                  borderColor: theme.pageBorder,
-                }}
-              />
-            </Animated.View>
-
-            {/* Animasi Membalik Lembar Halaman (Page Turn Kiri -> Kanan melewati Jilid) */}
-            <Animated.View
-              style={{
-                position: "absolute",
-                left: 50,
-                top: 43,
-                width: PAGE_W,
-                height: 68,
-                backgroundColor: theme.pageBgFlip,
-                borderTopLeftRadius: 5,
-                borderBottomLeftRadius: 5,
-                borderWidth: 1,
-                borderColor: theme.inkGold,
-                opacity: flipLeftOpacity,
-                transform: [{ translateX: flipLeftTx }, { scaleX: flipLeftScale }],
-              }}
-            />
-            <Animated.View
-              style={{
-                position: "absolute",
-                left: 136,
-                top: 43,
-                width: PAGE_W,
-                height: 68,
-                backgroundColor: theme.pageBgFlip,
-                borderTopRightRadius: 5,
-                borderBottomRightRadius: 5,
-                borderWidth: 1,
-                borderColor: theme.inkGold,
-                opacity: flipRightOpacity,
-                transform: [{ translateX: flipRightTx }, { scaleX: flipRightScale }],
-              }}
-            />
-
-            {/* Tulang Jilid Tengah Kitab (Spine) & Pita Pembatas Emas */}
-            <View
-              style={{
-                position: "absolute",
-                left: 134.5,
-                top: 44,
-                width: 3,
-                height: 71,
-                borderRadius: 1.5,
-                backgroundColor: theme.spineColor,
-              }}
-            />
-            <Svg
-              width={20}
-              height={26}
-              viewBox="0 0 20 26"
-              style={{ position: "absolute", left: 126, top: 111 }}
-            >
-              <Path
-                d="M 10 0 C 10 8, 7 14, 6 22 L 10 19 L 14 23 C 13 15, 11 8, 10 0 Z"
-                fill={theme.inkGold}
-              />
-            </Svg>
-
-            {/* 3. Baris-Baris Tinta yang Ditulis Secara Langsung (Kanan ke Kiri) */}
-            {/* Baris 1 — Judul bab tinta emas di halaman kanan (x: 150..206, y: 62) */}
-            <Animated.View
-              style={{
-                position: "absolute",
-                left: 150,
-                top: 62,
-                width: 56,
-                height: 2.4,
-                borderRadius: 1.2,
-                backgroundColor: theme.inkGold,
-                opacity: line1.opacity,
-                transform: [{ translateX: line1.translateX }, { scaleX: line1.scaleX }],
-              }}
-            />
-            {/* Baris 2 — Matan tinta di halaman kanan (x: 150..206, y: 74) */}
-            <Animated.View
-              style={{
-                position: "absolute",
-                left: 150,
-                top: 74,
-                width: 56,
-                height: 2,
-                borderRadius: 1,
-                backgroundColor: theme.inkNavy,
-                opacity: line2.opacity,
-                transform: [{ translateX: line2.translateX }, { scaleX: line2.scaleX }],
-              }}
-            />
-            {/* Baris 3 — Matan tinta di halaman kanan (x: 164..206, y: 86) */}
-            <Animated.View
-              style={{
-                position: "absolute",
-                left: 164,
-                top: 86,
-                width: 42,
-                height: 2,
-                borderRadius: 1,
-                backgroundColor: theme.inkNavy,
-                opacity: line3.opacity,
-                transform: [{ translateX: line3.translateX }, { scaleX: line3.scaleX }],
-              }}
-            />
-
-            {/* Baris 4 — Syarah/faidah di halaman kiri (x: 66..122, y: 62) */}
-            <Animated.View
-              style={{
-                position: "absolute",
-                left: 66,
-                top: 62,
-                width: 56,
-                height: 2,
-                borderRadius: 1,
-                backgroundColor: theme.inkNavy,
-                opacity: line4.opacity,
-                transform: [{ translateX: line4.translateX }, { scaleX: line4.scaleX }],
-              }}
-            />
-            {/* Baris 5 — Catatan emas di halaman kiri (x: 78..122, y: 74) */}
-            <Animated.View
-              style={{
-                position: "absolute",
-                left: 78,
-                top: 74,
-                width: 44,
-                height: 2.2,
-                borderRadius: 1.1,
-                backgroundColor: theme.inkGold,
-                opacity: line5.opacity,
-                transform: [{ translateX: line5.translateX }, { scaleX: line5.scaleX }],
-              }}
-            />
-          </Animated.View>
-
-          {/* 4. Pena Kaligrafi / Qalam Vektor yang Mencelup Tinta & Menulis */}
+          {/* 7. Pena Kaligrafi / Qalam Melengkung Anggun (Ujung Nib di 14, 134) */}
           <Animated.View
             style={{
               position: "absolute",
               left: 0,
               top: 0,
-              width: 62,
-              height: 62,
-              opacity: penOpacity,
+              width: 148,
+              height: 148,
               transform: [
-                { translateX: penTranslateX },
-                { translateY: penTranslateY },
-                { rotate: penRotate },
+                { translateX: penX },
+                { translateY: penY },
+                { rotate: penRot },
               ],
             }}
           >
-            <Svg width={62} height={62} viewBox="0 0 62 62">
-              {/* Bayangan lembut di bawah mata pena */}
-              <Ellipse cx="8" cy="57" rx="3.5" ry="1.3" fill={theme.inkGold} opacity="0.28" />
-              {/* Batang pena kaligrafi klasik (qalam) meruncing elegan */}
+            <Svg width={148} height={148} viewBox="0 0 148 148">
+              {/* Batang pena kaligrafi / bulu ramping melengkung organik (bukan segitiga kaku) */}
               <Path
-                d="M 50 7 C 53 6, 56 9, 55 12 L 22 47 L 15 40 Z"
-                fill={theme.penBody}
-                stroke={theme.penAccent}
+                d="M 134 12 C 112 24, 76 58, 34 104 L 42 112 C 86 68, 122 34, 136 15 C 137 13, 136 11, 134 12 Z"
+                fill={theme.penShaft}
+                stroke={theme.penGold}
                 strokeWidth="1.1"
                 strokeLinejoin="round"
               />
-              {/* Cincin emas pengikat leher pena */}
+              {/* Guratan halus bulu / serat bambu alami di sepanjang pena */}
               <Path
-                d="M 14.5 40.5 L 21.5 47.5 L 19 50 L 12 43 Z"
-                fill={theme.penAccent}
+                d="M 132 14 C 105 38, 76 68, 46 98"
+                fill="none"
+                stroke={theme.penGold}
+                strokeOpacity="0.55"
+                strokeWidth="0.9"
+                strokeLinecap="round"
               />
-              {/* Mata pena kaligrafi (nib) menuju titik (6, 56) */}
+              {/* Cincin leher pena emas */}
               <Path
-                d="M 12.5 43.5 L 18.5 49.5 L 6 56 Z"
-                fill={theme.pageBgFlip}
-                stroke={theme.penAccent}
-                strokeWidth="1.2"
+                d="M 32 105 C 35 103, 41 109, 40 113 L 35 118 C 32 115, 29 112, 27 110 Z"
+                fill={theme.penGold}
+              />
+              {/* Mata pena kaligrafi miring (beveled qalam nib) meruncing ke (14, 134) */}
+              <Path
+                d="M 28 111 L 35 118 C 28 124, 21 130, 14 134 C 18 126, 23 118, 28 111 Z"
+                fill={theme.pageFill}
+                stroke={theme.penGold}
+                strokeWidth="1.3"
                 strokeLinejoin="round"
               />
-              {/* Belahan celah tinta pada nib & tetes tinta emas di ujung (6, 56) */}
-              <Line x1="6" y1="56" x2="13.5" y2="48.5" stroke={theme.penBody} strokeWidth="1" />
-              <Circle cx="6" cy="56" r="1.5" fill={theme.inkGold} />
+              {/* Belahan celah tinta & titik tinta emas di ujung (14, 134) */}
+              <Path
+                d="M 14 134 L 26 122"
+                stroke={theme.penShaft}
+                strokeWidth="1"
+                strokeLinecap="round"
+              />
+              <Circle cx="14" cy="134" r="1.8" fill={theme.penGold} />
             </Svg>
           </Animated.View>
-        </View>
+        </Animated.View>
       </View>
     </View>
   );
@@ -994,7 +903,7 @@ interface Props {
 
 export function CinematicLandingPage({ onEnter }: Props) {
   const insets = useSafeAreaInsets();
-  const { width: screenW } = useWindowDimensions();
+  const { width: screenW, height: screenH } = useWindowDimensions();
   const { isDark } = useColors();
   const t: Theme = isDark ? THEMES.dark : THEMES.light;
   const isCompact = screenW < 420;
@@ -1101,20 +1010,12 @@ export function CinematicLandingPage({ onEnter }: Props) {
     setThemeMode(isDark ? "light" : "dark");
   };
 
-  const bottomNavReserve = Math.max(insets.bottom, 14) + 52;
-
   return (
     <View style={[styles.root, { backgroundColor: t.bg }]}>
-      {/* ── Motion Graphic Latar: Membuka Kitab & Menulis dengan Tinta ── */}
-      <BookAndInkMotionBackground
-        width={screenW}
-        theme={t}
-        topOffset={insets.top + 12}
-        bottomOffset={bottomNavReserve}
-        sceneIndex={sceneIndex}
-      />
+      {/* ── Background Besar Kitab Organik & Pena Menulis Tinta ─────── */}
+      <LargeOrganicBookBackground screenW={screenW} screenH={screenH} theme={t} />
 
-      {/* ── Top Bar Bersih (Tanpa Bar Waktu Berjalan) ───────────────── */}
+      {/* ── Top Bar Bersih (Tanpa Gambar di Pojok Atas) ─────────────── */}
       <View style={[styles.topChrome, { paddingTop: insets.top + (Platform.OS === "web" ? 16 : 12) }]}>
         <View style={styles.topActionRow}>
           <View style={[styles.topBrandPill, { backgroundColor: t.chip, borderColor: t.chipBorder }]}>
@@ -1149,9 +1050,8 @@ export function CinematicLandingPage({ onEnter }: Props) {
         contentContainerStyle={[
           styles.stage,
           {
-            paddingTop: insets.top + 58,
-            // Menyisakan ruang lapang di bawah agar animasi membuka kitab & pena menulis tinta terlihat utuh
-            paddingBottom: bottomNavReserve + 148,
+            paddingTop: insets.top + 64,
+            paddingBottom: Math.max(insets.bottom, 14) + 68,
           },
         ]}
         showsVerticalScrollIndicator={false}
@@ -1186,8 +1086,8 @@ export function CinematicLandingPage({ onEnter }: Props) {
               styles.headline,
               {
                 color: t.ink,
-                fontSize: isCompact ? 16.5 : 19.5,
-                lineHeight: isCompact ? 25.5 : 29.5,
+                fontSize: isCompact ? 17 : 20,
+                lineHeight: isCompact ? 26 : 30,
                 opacity: headlineFade,
                 transform: [{ translateY: headlineY }],
               },
@@ -1214,7 +1114,7 @@ export function CinematicLandingPage({ onEnter }: Props) {
                   <Text
                     style={[
                       styles.quoteArabic,
-                      { color: t.title, fontSize: isCompact ? 18 : 21.5, lineHeight: isCompact ? 31 : 37 },
+                      { color: t.title, fontSize: isCompact ? 18.5 : 22, lineHeight: isCompact ? 32 : 38 },
                     ]}
                   >
                     {item.arabic}
@@ -1224,7 +1124,7 @@ export function CinematicLandingPage({ onEnter }: Props) {
                   <Text
                     style={[
                       styles.quoteText,
-                      { color: t.ink, fontSize: isCompact ? 13.5 : 14.8 },
+                      { color: t.ink, fontSize: isCompact ? 13.5 : 15 },
                       item.arabic ? { marginTop: 7 } : null,
                     ]}
                   >
@@ -1307,11 +1207,6 @@ export function CinematicLandingPage({ onEnter }: Props) {
 
 const styles = StyleSheet.create({
   root: { flex: 1, overflow: "hidden" },
-  manuscriptFrame: {
-    position: "absolute",
-    borderWidth: 1,
-    borderRadius: 22,
-  },
   topChrome: { position: "absolute", top: 0, left: 0, right: 0, zIndex: 20, paddingHorizontal: 18 },
   topActionRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   topBrandPill: { borderWidth: 1, paddingHorizontal: 12, paddingVertical: 5, borderRadius: 20 },
@@ -1328,15 +1223,15 @@ const styles = StyleSheet.create({
   enterPillText: { fontSize: 12, fontFamily: "Inter_700Bold" },
   stage: { flexGrow: 1, paddingHorizontal: 22, justifyContent: "center", alignItems: "center" },
   stageInner: { width: "100%", maxWidth: 600, alignItems: "center" },
-  openingBrand: { alignItems: "center", width: "100%", marginBottom: 14 },
+  openingBrand: { alignItems: "center", width: "100%", marginBottom: 16 },
   logoFrame: {
-    width: 76,
-    height: 76,
-    borderRadius: 38,
+    width: 80,
+    height: 80,
+    borderRadius: 40,
     backgroundColor: "#FFFFFF",
     alignItems: "center",
     justifyContent: "center",
-    marginBottom: 8,
+    marginBottom: 10,
     shadowColor: "#0C2948",
     shadowOffset: { width: 0, height: 5 },
     shadowOpacity: 0.12,
@@ -1345,37 +1240,37 @@ const styles = StyleSheet.create({
     overflow: "hidden",
   },
   logoImg: { width: "100%", height: "100%" },
-  openingTitle: { fontSize: 24, fontFamily: "Inter_700Bold", letterSpacing: 0.3, marginBottom: 2 },
+  openingTitle: { fontSize: 25, fontFamily: "Inter_700Bold", letterSpacing: 0.3, marginBottom: 2 },
   openingSub: { fontFamily: "Inter_500Medium", textAlign: "center", width: "100%", paddingHorizontal: 4 },
-  tagSection: { alignItems: "center", marginBottom: 12 },
+  tagSection: { alignItems: "center", marginBottom: 14 },
   tagText: { fontSize: 10.5, fontFamily: "Inter_700Bold", letterSpacing: 1.6, textAlign: "center", marginBottom: 8 },
   animatedHairline: { width: 48, height: 1.5, borderRadius: 1 },
   headline: {
     fontFamily: "Inter_600SemiBold",
     textAlign: "center",
-    marginBottom: 14,
+    marginBottom: 18,
     paddingHorizontal: 4,
   },
-  itemsStack: { width: "100%", gap: 10 },
+  itemsStack: { width: "100%", gap: 11 },
   motionQuoteCard: {
     width: "100%",
     borderRadius: 16,
     borderWidth: 1,
-    paddingVertical: 14,
+    paddingVertical: 15,
     paddingHorizontal: 18,
     alignItems: "center",
   },
   quoteArabic: { fontFamily: "Inter_600SemiBold", textAlign: "center" },
-  quoteText: { fontFamily: "Inter_400Regular", textAlign: "center", lineHeight: 21.5 },
-  quoteSource: { fontSize: 12, fontFamily: "Inter_500Medium", textAlign: "center", marginTop: 6 },
-  finaleCtaWrap: { width: "100%", alignItems: "center", marginTop: 16, gap: 6 },
+  quoteText: { fontFamily: "Inter_400Regular", textAlign: "center", lineHeight: 22 },
+  quoteSource: { fontSize: 12, fontFamily: "Inter_500Medium", textAlign: "center", marginTop: 7 },
+  finaleCtaWrap: { width: "100%", alignItems: "center", marginTop: 20, gap: 6 },
   finalePrimaryBtn: {
     width: "100%",
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
     gap: 10,
-    paddingVertical: 13,
+    paddingVertical: 14,
     paddingHorizontal: 18,
     borderRadius: 15,
     shadowColor: "#0C2948",
