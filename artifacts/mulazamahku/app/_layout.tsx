@@ -31,6 +31,7 @@ import { NotificationPromptModal } from "@/components/NotificationPromptModal";
 import { scheduleAllKajianReminders, registerBackgroundNotificationTask } from "@/services/notificationService";
 import { registerPushToken } from "@/services/pushTokenService";
 import { WebNotificationService } from "@/services/webNotificationService";
+import { OjekService } from "@/services/ojekService";
 import { useColors } from "@/hooks/useColors";
 import * as Notifications from "expo-notifications";
 
@@ -100,6 +101,8 @@ function AuthGuard({ children }: { children: React.ReactNode }) {
       }).catch(e =>
         console.warn("[Layout] Gagal daftarkan push token:", e)
       );
+      // Sinkronkan daftar driver Ojek & Mobil Muslimah lokal ke Cloud sejak aplikasi dibuka
+      OjekService.getAllDrivers().catch(() => {});
     }
     // Reset flag saat user logout
     if (!user) {
