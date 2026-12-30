@@ -23,6 +23,7 @@ import { Feather } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import { RujukanService } from "@/services/rujukanService";
 import { KajianTambahanService, KajianTambahan } from "@/services/kajianTambahanService";
+import { useRealtimeSync } from "@/hooks/useRealtimeSync";
 import { DUMMY_KAJIAN } from "@/services/dummyData";
 import { Kajian, RujukanKitab } from "@/types";
 
@@ -95,6 +96,8 @@ export default function RujukanScreen({
   useEffect(() => {
     fetchRujukan();
   }, [fetchRujukan]);
+
+  useRealtimeSync(["rujukan_kitab", "kajian_tambahan"], fetchRujukan);
 
   const onRefresh = async () => {
     setRefreshing(true);

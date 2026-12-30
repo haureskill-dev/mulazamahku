@@ -3,8 +3,8 @@ import { StorageService } from "@/services/storage";
 import { MudzakarahTopic, MudzakarahJawaban } from "@/types";
 import { DUMMY_MUDZAKARAH } from "@/services/dummyData";
 import { MudzakarahService } from "@/services/mudzakarahService";
-import { supabase } from "@/services/supabase";
 import { useAuth } from "@/context/AuthContext";
+import { useRealtimeSync } from "@/hooks/useRealtimeSync";
 
 interface MudzakarahActionResult {
   success: boolean;
@@ -47,7 +47,6 @@ export function MudzakarahProvider({ children }: { children: React.ReactNode }) 
     if (cloudRes.fromSupabase) {
       setIsCloudSynced(true);
 
-      // Migrasi otomatis topik/jawaban lokal lama yang belum tersinkron ke Supabase
       if (localSaved.length > 0) {
         const pushed = await MudzakarahService.syncLocalPendingToCloud(localSaved, cloudRes.topics);
         if (pushed) {
@@ -69,7 +68,6 @@ export function MudzakarahProvider({ children }: { children: React.ReactNode }) 
       return;
     }
 
-    // Fallback offline / tabel belum dimigrasi
     setIsCloudSynced(false);
     if (localSaved.length > 0) {
       setTopics(localSaved);
@@ -84,30 +82,8 @@ export function MudzakarahProvider({ children }: { children: React.ReactNode }) 
     refreshTopics();
   }, [refreshTopics]);
 
-  // Dengarkan perubahan real-time dari Supabase agar kiriman akun lain langsung muncul
-  useEffect(() => {
-    const channel = supabase
-      .channel("mudzakarah-realtime-sync")
-      .on(
-        "postgres_changes",
-        { event: "*", schema: "public", table: "mudzakarah_topics" },
-        () => {
-          refreshTopics();
-        }
-      )
-      .on(
-        "postgres_changes",
-        { event: "*", schema: "public", table: "mudzakarah_jawaban" },
-        () => {
-          refreshTopics();
-        }
-      )
-      .subscribe();
-
-    return () => {
-      supabase.removeChannel(channel);
-    };
-  }, [refreshTopics]);
+  // Sinkronkan real-time di Web maupun Aplikasi HP (termasuk CloudKvStore di kajian_progress)
+  useRealtimeSync(["mudzakarah_topics", "mudzakarah_jawaban", "kajian_progress"], refreshTopics);
 
   const saveLocalTopics = async (updated: MudzakarahTopic[]) => {
     setTopics(updated);
@@ -124,10 +100,8 @@ export function MudzakarahProvider({ children }: { children: React.ReactNode }) 
       jawaban: [],
     };
 
-    // Optimistic update di lokal
     await saveLocalTopics([newTopic, ...topics]);
 
-    // Simpan ke Supabase agar muncul di semua akun & perangkat
     const res = await MudzakarahService.createTopic(newTopic, user?.email);
     if (res.success) {
       setIsCloudSynced(true);

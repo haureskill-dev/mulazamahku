@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAuth } from "@/context/AuthContext";
 import { StorageService } from "@/services/storage";
 import { useColors } from "@/hooks/useColors";
+import { useRealtimeSync } from "@/hooks/useRealtimeSync";
 import { DUMMY_KAJIAN, PENGAJAR_PROFILES, ADMIN_KAJIAN_CONTACTS } from "@/services/dummyData";
 import { OjekMuslimahModal } from "@/components/OjekMuslimahModal";
 import { FullCalendarModal } from "@/components/FullCalendarModal";
@@ -136,6 +137,25 @@ export default function KajianDetailScreen() {
         });
       }
     }, [loadKajianDetail, id])
+  );
+
+  useRealtimeSync(
+    ["kajian_progress", "kajian_batal", "kajian_tambahan", "rujukan_kitab"],
+    () => {
+      loadKajianDetail();
+      if (id) {
+        KajianBatalService.getAll().then((data) => {
+          setBatalList(data.filter((d) => d.kajian_id === id));
+        });
+        RujukanService.getRujukanByKajian(id as string).then(setRujukanList);
+        ProgressService.get(id as string).then((data: ProgressData) => {
+          setSavedProgress(data.progress || "");
+          setSavedTanggal(data.tanggal_kajian || null);
+          setProgressUpdatedAt(data.updated_at || null);
+        });
+      }
+    },
+    { enabled: !!id }
   );
 
   const applyManualTanggal = (text: string) => {

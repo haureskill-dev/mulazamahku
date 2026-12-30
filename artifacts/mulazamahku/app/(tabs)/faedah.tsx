@@ -25,6 +25,7 @@ import * as ImagePicker from "expo-image-picker";
 import * as FileSystem from "expo-file-system/legacy";
 import * as Sharing from "expo-sharing";
 import { FaedahService, FaedahItem } from "@/services/faedahService";
+import { useRealtimeSync } from "@/hooks/useRealtimeSync";
 
 // Import opsional — butuh native build baru
 let MediaLibrary: any = null;
@@ -179,6 +180,8 @@ export default function FaedahScreen({
   useEffect(() => {
     fetchFaedah();
   }, [fetchFaedah]);
+
+  useRealtimeSync(["faedah"], fetchFaedah);
 
   useEffect(() => {
     faedahList.forEach(f => {

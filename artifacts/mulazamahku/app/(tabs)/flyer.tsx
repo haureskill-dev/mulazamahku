@@ -26,6 +26,7 @@ import * as ImagePicker from "expo-image-picker";
 import { useFocusEffect } from "expo-router";
 import { FlyerService, PreloadedImageData } from "@/services/flyerService";
 import { KajianTambahanService, KajianTambahan } from "@/services/kajianTambahanService";
+import { useRealtimeSync } from "@/hooks/useRealtimeSync";
 import { scheduleAllKajianReminders } from "@/services/notificationService";
 import { WebNotificationService } from "@/services/webNotificationService";
 import { FullCalendarModal } from "@/components/FullCalendarModal";
@@ -79,6 +80,8 @@ export default function FlyerScreen() {
       fetchFlyers();
     }, [fetchFlyers])
   );
+
+  useRealtimeSync(["flyers", "kajian_tambahan"], fetchFlyers);
 
   // Sinkronkan daftar kajian dengan perubahan/penambahan terbaru dari database
   const allKajianList = useMemo(() => {

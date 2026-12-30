@@ -1,10 +1,17 @@
-import React, { createContext, useContext, useEffect, useState } from "react";
+import React, { createContext, useCallback, useContext, useEffect, useState } from "react";
 import { Platform } from "react-native";
 import { StorageService } from "@/services/storage";
+import { CloudKvStore } from "@/services/cloudKvStore";
 import { UserProfile, UserRole } from "@/types";
 import { logUserLogin } from "@/services/userLogger";
 import { supabase } from "@/services/supabase";
 import { unregisterPushToken } from "@/services/pushTokenService";
+import { useRealtimeSync } from "@/hooks/useRealtimeSync";
+
+interface CloudUserProfileMeta {
+  nama: string;
+  updatedAt: string;
+}
 
 interface AuthContextValue {
   user: UserProfile | null;
@@ -28,14 +35,24 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<UserProfile | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
+  const syncProfileFromCloud = useCallback(async (currentUser: UserProfile | null) => {
+    if (!currentUser?.email) return;
+    const emailKey = `profile_${currentUser.email.trim().toLowerCase()}`;
+    const cloud = await CloudKvStore.get<CloudUserProfileMeta>(emailKey);
+    if (cloud.ok && cloud.data?.nama && cloud.data.nama !== currentUser.nama) {
+      const merged = { ...currentUser, nama: cloud.data.nama };
+      await StorageService.set(StorageService.USER_KEY, merged);
+      setUser(merged);
+    }
+  }, []);
+
   useEffect(() => {
     StorageService.get<UserProfile>(StorageService.USER_KEY).then(async (saved) => {
       if (saved) {
-        // Pastikan user lama yang belum punya role mendapat default "murid"
         if (!saved.role) saved.role = "murid";
         setUser(saved);
+        syncProfileFromCloud(saved).catch(() => {});
 
-        // Heartbeat harian: pastikan pengguna aktif yang sudah login lama juga tercatat di user_logs
         if (!saved.isDeveloper && saved.email) {
           try {
             const todayKey = new Date().toISOString().slice(0, 10);
@@ -49,7 +66,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       }
       setIsLoading(false);
     });
-  }, []);
+  }, [syncProfileFromCloud]);
+
+  useRealtimeSync(
+    ["kajian_progress"],
+    () => {
+      syncProfileFromCloud(user).catch(() => {});
+    },
+    { enabled: !!user?.email, pollIntervalMs: 30000 }
+  );
 
   const signIn = async (
     name: string,
@@ -57,9 +82,19 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     role: UserRole,
     options?: { isDeveloper?: boolean }
   ) => {
+    let resolvedName = name;
+    if (email) {
+      const cloud = await CloudKvStore.get<CloudUserProfileMeta>(
+        `profile_${email.trim().toLowerCase()}`
+      );
+      if (cloud.ok && cloud.data?.nama) {
+        resolvedName = cloud.data.nama;
+      }
+    }
+
     const profile: UserProfile = {
       id: Date.now().toString(),
-      nama: name,
+      nama: resolvedName,
       email: email,
       role: role,
       isDeveloper: options?.isDeveloper ?? false,
@@ -70,9 +105,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     await StorageService.set(StorageService.USER_KEY, profile);
     setUser(profile);
 
-    // Fire-and-forget: catat login ke Supabase (kecuali akun developer agar log user tetap bersih)
     if (!options?.isDeveloper) {
-      logUserLogin(name, email);
+      logUserLogin(resolvedName, email);
     }
   };
 
@@ -85,7 +119,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   };
 
   const signOut = async () => {
-    // Hapus push token dari Supabase sebelum logout
     try {
       await unregisterPushToken();
     } catch (e) {
@@ -94,11 +127,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
     try {
       await supabase.auth.signOut();
-    } catch (e) {}
-    
+    } catch {}
+
     await StorageService.remove(StorageService.USER_KEY);
     await StorageService.remove(StorageService.ACCESS_GATE_KEY);
-    
+
     if (Platform.OS === "web") {
       window.location.replace("/");
     } else {
@@ -111,6 +144,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const updatedUser = { ...user, ...updates };
     await StorageService.set(StorageService.USER_KEY, updatedUser);
     setUser(updatedUser);
+
+    if (updates.nama && updatedUser.email) {
+      await CloudKvStore.set<CloudUserProfileMeta>(
+        `profile_${updatedUser.email.trim().toLowerCase()}`,
+        {
+          nama: updates.nama,
+          updatedAt: new Date().toISOString(),
+        }
+      );
+    }
   };
 
   return (

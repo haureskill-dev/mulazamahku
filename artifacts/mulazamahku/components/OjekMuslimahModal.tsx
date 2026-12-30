@@ -15,6 +15,7 @@ import {
 } from "react-native";
 import { useAuth } from "@/context/AuthContext";
 import { useColors } from "@/hooks/useColors";
+import { useRealtimeSync } from "@/hooks/useRealtimeSync";
 import { DUMMY_KAJIAN, OJEK_CONTACTS } from "@/services/dummyData";
 import { OjekService } from "@/services/ojekService";
 import { OjekMuslimahContact } from "@/types";
@@ -59,6 +60,10 @@ export function OjekMuslimahModal({
     const list = await OjekService.getAllDrivers();
     setDrivers(list);
   }, []);
+
+  useRealtimeSync(["ojek_contacts", "kajian_progress"], loadDrivers, {
+    enabled: visible,
+  });
 
   const resetAddForm = () => {
     setNewNama("");

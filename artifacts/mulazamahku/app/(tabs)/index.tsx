@@ -23,6 +23,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { MosqueDecoration } from "@/components/MosqueDecoration";
 import { useAuth } from "@/context/AuthContext";
 import { useColors } from "@/hooks/useColors";
+import { useRealtimeSync } from "@/hooks/useRealtimeSync";
 import { useNotes } from "@/context/NotesContext";
 import { DUMMY_KAJIAN, PENGAJAR_PROFILES } from "@/services/dummyData";
 import { Kajian, Flyer } from "@/types";
@@ -306,6 +307,15 @@ export default function BerandaScreen() {
       // Notifikasi dijadwalkan di _layout.tsx + background task, tidak perlu di sini
       // agar tidak terus cancel & reschedule setiap kali Beranda difokuskan
     }, [fetchFlyers, fetchCustomKajian, fetchBatal])
+  );
+
+  useRealtimeSync(
+    ["flyers", "kajian_tambahan", "kajian_batal"],
+    () => {
+      fetchFlyers();
+      fetchCustomKajian();
+      fetchBatal();
+    }
   );
 
   const greeting = () => {
